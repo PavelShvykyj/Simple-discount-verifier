@@ -56,6 +56,7 @@ param tableNames array = [
   'CustomerProfiles'
   'DiscountRuntime'
   'AuditEvents'
+  'CertificateHistory'
 ]
 
 @description('Log Analytics workspace name for workspace-based Application Insights.')
@@ -101,6 +102,9 @@ param discountRuntimeTableName string = 'DiscountRuntime'
 
 @description('Audit events table name for future backend APIs.')
 param auditEventsTableName string = 'AuditEvents'
+
+@description('Certificate history Azure Table name.')
+param certificateHistoryTableName string = 'CertificateHistory'
 
 @secure()
 @description('POS HMAC secret for main-pos-system. Required only when manageStaticWebAppSettings is true and POS APIs are enabled.')
@@ -275,6 +279,7 @@ var managedAppSettings = union({
   CustomerProfilesTableName: customerProfilesTableName
   DiscountRuntimeTableName: discountRuntimeTableName
   AuditEventsTableName: auditEventsTableName
+  CertificateHistoryTableName: certificateHistoryTableName
   PosMainClientId: 'main-pos-system'
   PosMainClientHmacSecret: mainPosSystemHmacSecret
   PhoneRuntimeKeySecret: phoneRuntimeKeySecret
