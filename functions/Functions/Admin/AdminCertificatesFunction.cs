@@ -20,6 +20,7 @@ public sealed class AdminCertificatesFunction(
     ILogger<AdminCertificatesFunction> logger)
 {
     private const int PageSize = 50;
+    private const int MaxTableStringLength = 64 * 1024 / sizeof(char);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly ApplicationError InvalidCursor = new(
         "invalid_cursor", "The cursor is invalid for this history request.", HttpStatusCode.BadRequest);
@@ -52,6 +53,13 @@ public sealed class AdminCertificatesFunction(
                 cancellationToken);
         }
 
+        if (body.CustomerPhone.Length > MaxTableStringLength || body.CustomerName.Length > MaxTableStringLength)
+        {
+            return await WriteInvalidRequestAsync(
+                request, "customerPhone and customerName must each fit within 64 KiB in UTF-16.",
+                cancellationToken);
+        }
+
         try
         {
             var result = await transitions.ApplyAsync(
@@ -63,7 +71,8 @@ public sealed class AdminCertificatesFunction(
                     request, HttpStatusCode.OK, CertificateStateResponse.FromRecord(result.Value!), cancellationToken)
                 : await WriteErrorAsync(request, result.Error!, cancellationToken);
         }
-        catch (Exception exception) when (IsTemporaryStorageFailure(exception))
+        catch (Exception exception) when (
+            !cancellationToken.IsCancellationRequested && IsTemporaryStorageFailure(exception))
         {
             return await WriteStorageUnavailableAsync(request, cancellationToken);
         }
@@ -112,7 +121,17 @@ public sealed class AdminCertificatesFunction(
                     cancellationToken);
             }
 
-            var page = await history.GetPageAsync(code, PageSize, continuationToken, cancellationToken);
+            PagedResult<CertificateHistoryRecord> page;
+            try
+            {
+                page = await history.GetPageAsync(code, PageSize, continuationToken, cancellationToken);
+            }
+            catch (RequestFailedException exception) when (
+                continuationToken is not null && exception.Status == (int)HttpStatusCode.BadRequest)
+            {
+                return await WriteErrorAsync(request, InvalidCursor, cancellationToken);
+            }
+
             JsonElement? stateAtUtc = null;
             if (atUtc is { } date)
             {
@@ -128,7 +147,8 @@ public sealed class AdminCertificatesFunction(
                 stateAtUtc);
             return await HttpResponseWriter.WriteJsonAsync(request, HttpStatusCode.OK, response, cancellationToken);
         }
-        catch (Exception exception) when (IsTemporaryStorageFailure(exception))
+        catch (Exception exception) when (
+            !cancellationToken.IsCancellationRequested && IsTemporaryStorageFailure(exception))
         {
             return await WriteStorageUnavailableAsync(request, cancellationToken);
         }
@@ -153,6 +173,7 @@ public sealed class AdminCertificatesFunction(
     private static bool IsTemporaryStorageFailure(Exception exception) => exception switch
     {
         RequestFailedException failure => failure.Status is 0 or 408 or 429 or >= 500 and <= 599,
+        OperationCanceledException or TimeoutException => true,
         AggregateException { InnerExceptions.Count: > 0 } retries =>
             retries.InnerExceptions.All(IsTemporaryStorageFailure),
         _ => false

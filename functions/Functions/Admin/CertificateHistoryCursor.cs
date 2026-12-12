@@ -30,7 +30,8 @@ internal static class CertificateHistoryCursor
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(token)
+        // Azure.Data.Tables serializes the two continuation headers separated by a space.
+        if (string.IsNullOrWhiteSpace(token) || !token.Contains(' ') || token.Any(char.IsControl)
             || !cursor.AsSpan(0, separator).SequenceEqual(Checksum(code, atUtc, token)))
         {
             return false;
