@@ -61,11 +61,11 @@ public sealed class AdminCertificatesFunction(
             return result.IsSuccess
                 ? await HttpResponseWriter.WriteJsonAsync(
                     request, HttpStatusCode.OK, CertificateStateResponse.FromRecord(result.Value!), cancellationToken)
-                : await HttpResponseWriter.WriteErrorAsync(request, result.Error!, cancellationToken);
+                : await WriteErrorAsync(request, result.Error!, cancellationToken);
         }
-        catch (RequestFailedException exception) when (IsTemporaryStorageFailure(exception))
+        catch (Exception exception) when (IsTemporaryStorageFailure(exception))
         {
-            return await WriteStorageUnavailableAsync(request, exception, cancellationToken);
+            return await WriteStorageUnavailableAsync(request, cancellationToken);
         }
     }
 
@@ -99,7 +99,7 @@ public sealed class AdminCertificatesFunction(
             && (cursors.Count != 1 || cursors[0] is not { Length: > 0 } cursor
                 || !CertificateHistoryCursor.TryDecode(cursor, code, atUtc, out continuationToken)))
         {
-            return await HttpResponseWriter.WriteErrorAsync(request, InvalidCursor, cancellationToken);
+            return await WriteErrorAsync(request, InvalidCursor, cancellationToken);
         }
 
         try
@@ -107,7 +107,7 @@ public sealed class AdminCertificatesFunction(
             var current = await history.GetCurrentAsync(code, cancellationToken);
             if (current is null)
             {
-                return await HttpResponseWriter.WriteErrorAsync(request,
+                return await WriteErrorAsync(request,
                     new ApplicationError("certificate_not_found", "The certificate was not found.", HttpStatusCode.NotFound),
                     cancellationToken);
             }
@@ -128,9 +128,9 @@ public sealed class AdminCertificatesFunction(
                 stateAtUtc);
             return await HttpResponseWriter.WriteJsonAsync(request, HttpStatusCode.OK, response, cancellationToken);
         }
-        catch (RequestFailedException exception) when (IsTemporaryStorageFailure(exception))
+        catch (Exception exception) when (IsTemporaryStorageFailure(exception))
         {
-            return await WriteStorageUnavailableAsync(request, exception, cancellationToken);
+            return await WriteStorageUnavailableAsync(request, cancellationToken);
         }
     }
 
@@ -150,15 +150,19 @@ public sealed class AdminCertificatesFunction(
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out result);
     }
 
-    private static bool IsTemporaryStorageFailure(RequestFailedException exception) =>
-        exception.Status is 0 or 408 or 429 or >= 500 and <= 599;
+    private static bool IsTemporaryStorageFailure(Exception exception) => exception switch
+    {
+        RequestFailedException failure => failure.Status is 0 or 408 or 429 or >= 500 and <= 599,
+        AggregateException { InnerExceptions.Count: > 0 } retries =>
+            retries.InnerExceptions.All(IsTemporaryStorageFailure),
+        _ => false
+    };
 
     private Task<HttpResponseData> WriteStorageUnavailableAsync(
-        HttpRequestData request, RequestFailedException exception, CancellationToken cancellationToken)
+        HttpRequestData request, CancellationToken cancellationToken)
     {
-        logger.LogWarning("Certificate storage request failed with status {Status} and code {ErrorCode}.",
-            exception.Status, exception.ErrorCode);
-        return HttpResponseWriter.WriteErrorAsync(request,
+        logger.LogWarning("Certificate storage is temporarily unavailable.");
+        return WriteErrorAsync(request,
             new ApplicationError("storage_unavailable", "Certificate storage is temporarily unavailable.",
                 HttpStatusCode.ServiceUnavailable),
             cancellationToken);
@@ -166,6 +170,11 @@ public sealed class AdminCertificatesFunction(
 
     private static Task<HttpResponseData> WriteInvalidRequestAsync(
         HttpRequestData request, string message, CancellationToken cancellationToken) =>
-        HttpResponseWriter.WriteErrorAsync(request,
+        WriteErrorAsync(request,
             new ApplicationError("invalid_request", message, HttpStatusCode.BadRequest), cancellationToken);
+
+    private static Task<HttpResponseData> WriteErrorAsync(
+        HttpRequestData request, ApplicationError error, CancellationToken cancellationToken) =>
+        HttpResponseWriter.WriteJsonAsync(request, error.StatusCode,
+            new { error = new { code = error.Code, message = error.Message } }, cancellationToken);
 }
