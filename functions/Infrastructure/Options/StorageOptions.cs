@@ -11,4 +11,6 @@ public sealed class StorageOptions
     public string DiscountRuntimeTableName { get; set; } = string.Empty;
 
     public string AuditEventsTableName { get; set; } = string.Empty;
+
+    public string CertificateHistoryTableName { get; set; } = string.Empty;
 }

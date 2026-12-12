@@ -2,6 +2,7 @@ using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SimpleDiscountVerifier.Api.Application.Admin;
+using SimpleDiscountVerifier.Api.Application.Certificates;
 using SimpleDiscountVerifier.Api.Application.CustomerProfiles;
 using SimpleDiscountVerifier.Api.Application.Pos;
 using SimpleDiscountVerifier.Api.Application.Redemptions;
@@ -27,6 +28,7 @@ var host = new HostBuilder()
         services.AddBackendStorage();
         services.AddSingleton<AdminCustomerProfileService>();
         services.AddSingleton<AdminSupportService>();
+        services.AddSingleton<CertificateTransitionService>();
         services.AddSingleton<PosBarcodeValidationService>();
         services.AddSingleton<PosCustomerProfileLookupService>();
         services.AddSingleton<PosHmacAuthenticationService>();

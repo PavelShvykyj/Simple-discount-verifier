@@ -1,0 +1,16 @@
+using SimpleDiscountVerifier.Api.Application.Common;
+using SimpleDiscountVerifier.Api.Domain.Certificates;
+
+namespace SimpleDiscountVerifier.Api.Application.Certificates;
+
+public interface ICertificateHistoryRepository
+{
+    Task<CertificateHistoryRecord?> GetCurrentAsync(string code, CancellationToken cancellationToken);
+
+    Task<CertificateHistoryRecord?> GetAtAsync(
+        string code,
+        DateTimeOffset atUtc,
+        CancellationToken cancellationToken);
+
+    Task<StorageWriteResult> InsertAsync(CertificateHistoryRecord record, CancellationToken cancellationToken);
+}
