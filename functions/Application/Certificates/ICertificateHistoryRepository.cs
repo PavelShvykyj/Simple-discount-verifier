@@ -12,5 +12,11 @@ public interface ICertificateHistoryRepository
         DateTimeOffset atUtc,
         CancellationToken cancellationToken);
 
+    Task<PagedResult<CertificateHistoryRecord>> GetPageAsync(
+        string code,
+        int pageSize,
+        string? continuationToken,
+        CancellationToken cancellationToken);
+
     Task<StorageWriteResult> InsertAsync(CertificateHistoryRecord record, CancellationToken cancellationToken);
 }

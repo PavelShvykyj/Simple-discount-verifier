@@ -78,9 +78,7 @@ static async Task<List<(string Code, decimal Nominal)>> ReadInputAsync(string pa
     for (var index = 0; index < entries.Length; index++)
     {
         var code = entries[index]?.Code;
-        if (code is not { Length: > 0 and <= 1024 }
-            || code.IndexOfAny(['/', '\\', '#', '?']) >= 0
-            || code.Any(char.IsControl))
+        if (!CertificateCode.IsValid(code))
         {
             throw new InvalidDataException($"Entry {index + 1}: code must be a valid non-empty Azure Table partition key.");
         }
