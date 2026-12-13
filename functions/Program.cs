@@ -29,6 +29,7 @@ var host = new HostBuilder()
         services.AddSingleton<AdminCustomerProfileService>();
         services.AddSingleton<AdminSupportService>();
         services.AddSingleton<CertificateTransitionService>();
+        services.AddSingleton<CertificateReturnService>();
         services.AddSingleton<PosBarcodeValidationService>();
         services.AddSingleton<PosCustomerProfileLookupService>();
         services.AddSingleton<PosHmacAuthenticationService>();

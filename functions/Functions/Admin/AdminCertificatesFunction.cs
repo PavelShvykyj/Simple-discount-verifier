@@ -9,8 +9,10 @@ using Microsoft.Extensions.Logging;
 using SimpleDiscountVerifier.Api.Application.Certificates;
 using SimpleDiscountVerifier.Api.Application.Common;
 using SimpleDiscountVerifier.Api.Contracts.Admin;
+using SimpleDiscountVerifier.Api.Contracts.Common;
 using SimpleDiscountVerifier.Api.Domain.Certificates;
 using SimpleDiscountVerifier.Api.Functions.Http;
+using SimpleDiscountVerifier.Api.Infrastructure.Storage;
 
 namespace SimpleDiscountVerifier.Api.Functions.Admin;
 
@@ -43,8 +45,7 @@ public sealed class AdminCertificatesFunction(
         }
 
         if (body is null || !CertificateCode.IsValid(body.Code)
-            || body.ExpectedStateVersion is not { Length: 19 } version
-            || version.AsSpan().ContainsAnyExceptInRange('0', '9')
+            || !CertificateStateVersion.IsValid(body.ExpectedStateVersion)
             || string.IsNullOrWhiteSpace(body.CustomerPhone)
             || string.IsNullOrWhiteSpace(body.CustomerName))
         {
@@ -63,7 +64,8 @@ public sealed class AdminCertificatesFunction(
         try
         {
             var result = await transitions.ApplyAsync(
-                body.Code, version, new CertificateState.WithCustomer(body.CustomerPhone, body.CustomerName),
+                body.Code, body.ExpectedStateVersion,
+                new CertificateState.WithCustomer(body.CustomerPhone, body.CustomerName),
                 cancellationToken);
 
             return result.IsSuccess
@@ -72,7 +74,7 @@ public sealed class AdminCertificatesFunction(
                 : await WriteErrorAsync(request, result.Error!, cancellationToken);
         }
         catch (Exception exception) when (
-            !cancellationToken.IsCancellationRequested && IsTemporaryStorageFailure(exception))
+            !cancellationToken.IsCancellationRequested && CertificateStorageFailure.IsTemporary(exception))
         {
             return await WriteStorageUnavailableAsync(request, cancellationToken);
         }
@@ -148,7 +150,7 @@ public sealed class AdminCertificatesFunction(
             return await HttpResponseWriter.WriteJsonAsync(request, HttpStatusCode.OK, response, cancellationToken);
         }
         catch (Exception exception) when (
-            !cancellationToken.IsCancellationRequested && IsTemporaryStorageFailure(exception))
+            !cancellationToken.IsCancellationRequested && CertificateStorageFailure.IsTemporary(exception))
         {
             return await WriteStorageUnavailableAsync(request, cancellationToken);
         }
@@ -169,15 +171,6 @@ public sealed class AdminCertificatesFunction(
             value, format, CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out result);
     }
-
-    private static bool IsTemporaryStorageFailure(Exception exception) => exception switch
-    {
-        RequestFailedException failure => failure.Status is 0 or 408 or 429 or >= 500 and <= 599,
-        OperationCanceledException or TimeoutException => true,
-        AggregateException { InnerExceptions.Count: > 0 } retries =>
-            retries.InnerExceptions.All(IsTemporaryStorageFailure),
-        _ => false
-    };
 
     private Task<HttpResponseData> WriteStorageUnavailableAsync(
         HttpRequestData request, CancellationToken cancellationToken)
