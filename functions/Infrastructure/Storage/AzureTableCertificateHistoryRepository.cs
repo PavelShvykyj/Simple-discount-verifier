@@ -35,13 +35,30 @@ public sealed class AzureTableCertificateHistoryRepository(TableClientProvider t
             TableClient.CreateQueryFilter($"PartitionKey eq {code} and EffectiveAtUtcTicks le {atUtc.UtcTicks}"),
             cancellationToken);
 
-    public async Task<PagedResult<CertificateHistoryRecord>> GetPageAsync(
+    public Task<PagedResult<CertificateHistoryRecord>> GetPageAsync(
         string code,
+        int pageSize,
+        string? continuationToken,
+        CancellationToken cancellationToken) =>
+        ReadPageAsync(TableClient.CreateQueryFilter($"PartitionKey eq {code}"),
+            pageSize, continuationToken, cancellationToken);
+
+    public Task<PagedResult<CertificateHistoryRecord>> GetPeriodPageAsync(
+        DateTimeOffset fromUtc,
+        DateTimeOffset toUtc,
+        int pageSize,
+        string? continuationToken,
+        CancellationToken cancellationToken) =>
+        ReadPageAsync(
+            TableClient.CreateQueryFilter($"EffectiveAtUtcTicks ge {fromUtc.UtcTicks} and EffectiveAtUtcTicks lt {toUtc.UtcTicks}"),
+            pageSize, continuationToken, cancellationToken);
+
+    private async Task<PagedResult<CertificateHistoryRecord>> ReadPageAsync(
+        string filter,
         int pageSize,
         string? continuationToken,
         CancellationToken cancellationToken)
     {
-        var filter = TableClient.CreateQueryFilter($"PartitionKey eq {code}");
         var pages = _tableClient.QueryAsync<TableEntity>(filter, pageSize, cancellationToken: cancellationToken)
             .AsPages(continuationToken, pageSize);
 

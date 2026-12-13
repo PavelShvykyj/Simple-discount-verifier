@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Azure;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Logging;
@@ -23,9 +25,13 @@ public sealed class PosCertificatesFunction(
     CertificateReturnService returns,
     ILogger<PosCertificatesFunction> logger)
 {
+    private const string HistoryRoute = "pos/certificates/history";
+    private const int HistoryPageSize = 500;
     private const int MaxTableStringLength = 64 * 1024 / sizeof(char);
     private const int MaxBodyBytes = 30_000_000;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly ApplicationError InvalidCursor = new(
+        "invalid_cursor", "The cursor is invalid for this history request.", HttpStatusCode.BadRequest);
 
     [Function(nameof(GetPosCertificateState))]
     public async Task<HttpResponseData> GetPosCertificateState(
@@ -144,6 +150,58 @@ public sealed class PosCertificatesFunction(
         var response = new PosCertificateReturnResponse(results.Select(result => new PosCertificateReturnResult(
             result.Code, result.FailureReason is null ? "ok" : "failed", result.FailureReason)).ToArray());
         return await HttpResponseWriter.WriteJsonAsync(request, HttpStatusCode.OK, response, cancellationToken);
+    }
+
+    [Function(nameof(GetPosCertificateHistory))]
+    public async Task<HttpResponseData> GetPosCertificateHistory(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = HistoryRoute)]
+        HttpRequestData request,
+        CancellationToken cancellationToken)
+    {
+        var input = await ReadAuthenticatedBodyAsync<PosCertificateHistoryRequest>(request, cancellationToken);
+        if (!input.IsSuccess)
+        {
+            return await WriteErrorAsync(request, input.Error!, cancellationToken);
+        }
+
+        var body = input.Value!;
+        if (!CertificateHistoryTimestamp.TryParseUtc(body.FromUtc, out var fromUtc)
+            || !CertificateHistoryTimestamp.TryParseUtc(body.ToUtc, out var toUtc)
+            || fromUtc >= toUtc)
+        {
+            return await WriteErrorAsync(request, InvalidRequest(
+                "fromUtc and toUtc must be ISO 8601 timestamps ending in Z, with fromUtc earlier than toUtc."),
+                cancellationToken);
+        }
+
+        string?[] cursorQuery =
+            [HistoryRoute, fromUtc.UtcTicks.ToString(CultureInfo.InvariantCulture), toUtc.UtcTicks.ToString(CultureInfo.InvariantCulture)];
+        string? continuationToken = null;
+        if (body.Cursor.ValueKind != JsonValueKind.Undefined
+            && (body.Cursor.ValueKind != JsonValueKind.String
+                || !CertificateHistoryCursor.TryDecode(body.Cursor.GetString()!, cursorQuery, out continuationToken)))
+        {
+            return await WriteErrorAsync(request, InvalidCursor, cancellationToken);
+        }
+
+        try
+        {
+            var page = await history.GetPeriodPageAsync(fromUtc, toUtc, HistoryPageSize, continuationToken, cancellationToken);
+            var response = new PosCertificateHistoryResponse(
+                page.Items.Select(CertificateStateResponse.FromRecord).ToArray(),
+                page.ContinuationToken is { } next ? CertificateHistoryCursor.Encode(cursorQuery, next) : null);
+            return await HttpResponseWriter.WriteJsonAsync(request, HttpStatusCode.OK, response, cancellationToken);
+        }
+        catch (RequestFailedException exception) when (
+            continuationToken is not null && exception.Status == (int)HttpStatusCode.BadRequest)
+        {
+            return await WriteErrorAsync(request, InvalidCursor, cancellationToken);
+        }
+        catch (Exception exception) when (
+            !cancellationToken.IsCancellationRequested && CertificateStorageFailure.IsTemporary(exception))
+        {
+            return await WriteStorageUnavailableAsync(request, cancellationToken);
+        }
     }
 
     private async Task<ApplicationResult<T>> ReadAuthenticatedBodyAsync<T>(

@@ -96,7 +96,7 @@ public sealed class AdminCertificatesFunction(
         DateTimeOffset? atUtc = null;
         if (query.TryGetValue("atUtc", out var dates))
         {
-            if (dates.Count != 1 || !TryParseUtc(dates[0], out var parsedAtUtc))
+            if (dates.Count != 1 || !CertificateHistoryTimestamp.TryParseUtc(dates[0], out var parsedAtUtc))
             {
                 return await WriteInvalidRequestAsync(
                     request, "atUtc must be an ISO 8601 timestamp ending in Z.", cancellationToken);
@@ -105,10 +105,12 @@ public sealed class AdminCertificatesFunction(
             atUtc = parsedAtUtc;
         }
 
+        string?[] cursorQuery =
+            [AdminApiRoutes.BackofficeCertificateHistory, code, atUtc?.UtcTicks.ToString(CultureInfo.InvariantCulture)];
         string? continuationToken = null;
         if (query.TryGetValue("cursor", out var cursors)
             && (cursors.Count != 1 || cursors[0] is not { Length: > 0 } cursor
-                || !CertificateHistoryCursor.TryDecode(cursor, code, atUtc, out continuationToken)))
+                || !CertificateHistoryCursor.TryDecode(cursor, cursorQuery, out continuationToken)))
         {
             return await WriteErrorAsync(request, InvalidCursor, cancellationToken);
         }
@@ -145,7 +147,7 @@ public sealed class AdminCertificatesFunction(
             var response = new CertificateHistoryResponse(
                 CertificateStateResponse.FromRecord(current),
                 page.Items.Select(CertificateStateResponse.FromRecord).ToArray(),
-                page.ContinuationToken is { } next ? CertificateHistoryCursor.Encode(code, atUtc, next) : null,
+                page.ContinuationToken is { } next ? CertificateHistoryCursor.Encode(cursorQuery, next) : null,
                 stateAtUtc);
             return await HttpResponseWriter.WriteJsonAsync(request, HttpStatusCode.OK, response, cancellationToken);
         }
@@ -154,22 +156,6 @@ public sealed class AdminCertificatesFunction(
         {
             return await WriteStorageUnavailableAsync(request, cancellationToken);
         }
-    }
-
-    private static bool TryParseUtc(string? value, out DateTimeOffset result)
-    {
-        const string secondsFormat = "yyyy-MM-dd'T'HH:mm:ss";
-        result = default;
-        var format = value?.Length switch
-        {
-            20 => secondsFormat + "'Z'",
-            >= 22 and <= 28 => secondsFormat + "." + new string('f', value.Length - 21) + "'Z'",
-            _ => null
-        };
-
-        return format is not null && DateTimeOffset.TryParseExact(
-            value, format, CultureInfo.InvariantCulture,
-            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out result);
     }
 
     private Task<HttpResponseData> WriteStorageUnavailableAsync(

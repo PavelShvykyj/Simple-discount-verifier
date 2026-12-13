@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SimpleDiscountVerifier.Api.Contracts.Common;
 
 namespace SimpleDiscountVerifier.Api.Contracts.Pos;
 
@@ -32,3 +33,9 @@ public sealed record PosCertificateReturnResult(
     [property: JsonPropertyName("code")] string Code,
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("reason"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Reason);
+
+public sealed record PosCertificateHistoryRequest(string? FromUtc, string? ToUtc, JsonElement Cursor);
+
+public sealed record PosCertificateHistoryResponse(
+    [property: JsonPropertyName("items")] IReadOnlyList<CertificateStateResponse> Items,
+    [property: JsonPropertyName("nextCursor"), JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? NextCursor);
