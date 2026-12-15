@@ -26,4 +26,8 @@ public interface ICertificateHistoryRepository
         CancellationToken cancellationToken);
 
     Task<StorageWriteResult> InsertAsync(CertificateHistoryRecord record, CancellationToken cancellationToken);
+
+    IAsyncEnumerable<string> ListExpiredCodesAsync(DateTimeOffset cutoffUtc, CancellationToken cancellationToken);
+
+    Task DeleteExpiredHistoryAsync(string code, DateTimeOffset cutoffUtc, CancellationToken cancellationToken);
 }

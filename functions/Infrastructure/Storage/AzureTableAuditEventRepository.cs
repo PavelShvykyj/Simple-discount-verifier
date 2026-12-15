@@ -9,11 +9,13 @@ namespace SimpleDiscountVerifier.Api.Infrastructure.Storage;
 
 public sealed class AzureTableAuditEventRepository : IAuditEventRepository
 {
-    private readonly TableClient _tableClient;
+    private readonly Lazy<TableClient> _client;
+
+    private TableClient Table => _client.Value;
 
     public AzureTableAuditEventRepository(TableClientProvider tableClientProvider)
     {
-        _tableClient = tableClientProvider.CreateAuditEventsClient();
+        _client = new Lazy<TableClient>(tableClientProvider.CreateAuditEventsClient);
     }
 
     public async Task<StorageWriteResult> InsertAsync(
@@ -24,7 +26,7 @@ public sealed class AzureTableAuditEventRepository : IAuditEventRepository
         {
             try
             {
-                await _tableClient.AddEntityAsync(ToEntity(auditEvent), cancellationToken);
+                await Table.AddEntityAsync(ToEntity(auditEvent), cancellationToken);
                 return StorageWriteResult.Created;
             }
             catch (RequestFailedException exception) when (TableStorageWriteResultMapper.IsConflict(exception))
@@ -45,7 +47,7 @@ public sealed class AzureTableAuditEventRepository : IAuditEventRepository
         string? continuationToken,
         CancellationToken cancellationToken)
     {
-        var query = _tableClient
+        var query = Table
             .QueryAsync<TableEntity>(
                 entity => entity.PartitionKey == correlationId,
                 maxPerPage: pageSize,
@@ -80,7 +82,7 @@ public sealed class AzureTableAuditEventRepository : IAuditEventRepository
             _ => null
         };
 
-        var query = _tableClient
+        var query = Table
             .QueryAsync<TableEntity>(
                 filter,
                 maxPerPage: pageSize,
@@ -104,7 +106,7 @@ public sealed class AzureTableAuditEventRepository : IAuditEventRepository
         CancellationToken cancellationToken)
     {
         var filter = TableClient.CreateQueryFilter($"OccurredAtUtc lt {occurredBeforeUtc}");
-        var query = _tableClient
+        var query = Table
             .QueryAsync<TableEntity>(
                 filter,
                 maxPerPage: pageSize,
@@ -128,7 +130,7 @@ public sealed class AzureTableAuditEventRepository : IAuditEventRepository
     {
         try
         {
-            await _tableClient.DeleteEntityAsync(
+            await Table.DeleteEntityAsync(
                 correlationId,
                 id,
                 ETag.All,

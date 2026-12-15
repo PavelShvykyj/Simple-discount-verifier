@@ -8,11 +8,13 @@ namespace SimpleDiscountVerifier.Api.Infrastructure.Storage;
 
 public sealed class AzureTableDiscountRuntimeRepository : IDiscountRuntimeRepository
 {
-    private readonly TableClient _tableClient;
+    private readonly Lazy<TableClient> _client;
+
+    private TableClient Table => _client.Value;
 
     public AzureTableDiscountRuntimeRepository(TableClientProvider tableClientProvider)
     {
-        _tableClient = tableClientProvider.CreateDiscountRuntimeClient();
+        _client = new Lazy<TableClient>(tableClientProvider.CreateDiscountRuntimeClient);
     }
 
     public async Task<DiscountRuntimeRecord?> GetCurrentAsync(
@@ -21,7 +23,7 @@ public sealed class AzureTableDiscountRuntimeRepository : IDiscountRuntimeReposi
     {
         try
         {
-            var response = await _tableClient.GetEntityAsync<TableEntity>(
+            var response = await Table.GetEntityAsync<TableEntity>(
                 BuildPartitionKey(phoneRuntimeKey),
                 StorageConstants.CurrentRuntimeRowKey,
                 cancellationToken: cancellationToken);
@@ -41,7 +43,7 @@ public sealed class AzureTableDiscountRuntimeRepository : IDiscountRuntimeReposi
         var filter = TableClient.CreateQueryFilter(
             $"RowKey eq {StorageConstants.CurrentRuntimeRowKey} and CorrelationId eq {correlationId}");
 
-        await foreach (var entity in _tableClient.QueryAsync<TableEntity>(
+        await foreach (var entity in Table.QueryAsync<TableEntity>(
                            filter,
                            maxPerPage: 1,
                            cancellationToken: cancellationToken))
@@ -58,7 +60,7 @@ public sealed class AzureTableDiscountRuntimeRepository : IDiscountRuntimeReposi
     {
         try
         {
-            await _tableClient.AddEntityAsync(ToEntity(record), cancellationToken);
+            await Table.AddEntityAsync(ToEntity(record), cancellationToken);
             return StorageWriteResult.Created;
         }
         catch (RequestFailedException exception) when (TableStorageWriteResultMapper.IsConflict(exception))
@@ -74,7 +76,7 @@ public sealed class AzureTableDiscountRuntimeRepository : IDiscountRuntimeReposi
     {
         try
         {
-            await _tableClient.UpdateEntityAsync(
+            await Table.UpdateEntityAsync(
                 ToEntity(record),
                 new ETag(concurrencyToken),
                 TableUpdateMode.Replace,
@@ -101,7 +103,7 @@ public sealed class AzureTableDiscountRuntimeRepository : IDiscountRuntimeReposi
         var filter = TableClient.CreateQueryFilter(
             $"RowKey eq {StorageConstants.CurrentRuntimeRowKey} and UpdatedAtUtc lt {updatedBeforeUtc}");
 
-        var query = _tableClient
+        var query = Table
             .QueryAsync<TableEntity>(filter, maxPerPage: pageSize, cancellationToken: cancellationToken)
             .AsPages(continuationToken, pageSize);
 
@@ -122,7 +124,7 @@ public sealed class AzureTableDiscountRuntimeRepository : IDiscountRuntimeReposi
     {
         try
         {
-            await _tableClient.DeleteEntityAsync(
+            await Table.DeleteEntityAsync(
                 BuildPartitionKey(phoneRuntimeKey),
                 StorageConstants.CurrentRuntimeRowKey,
                 new ETag(concurrencyToken),

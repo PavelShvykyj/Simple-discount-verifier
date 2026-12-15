@@ -35,6 +35,7 @@ var host = new HostBuilder()
         services.AddSingleton<PosHmacAuthenticationService>();
         services.AddSingleton<PublicRedemptionService>();
         services.AddSingleton<SystemCleanupService>();
+        services.AddSingleton<CertificateHistoryCleanupService>();
         services.AddSingleton<HttpClient>();
         services.AddSingleton<ISmsSender, SmsFlyClient>();
         services.AddSingleton<ITurnstileVerifier, CloudflareTurnstileVerifier>();

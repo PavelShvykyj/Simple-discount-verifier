@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Azure;
 using Azure.Data.Tables;
 using Azure.Data.Tables.Models;
@@ -22,7 +23,9 @@ public sealed class AzureTableCertificateHistoryRepository(TableClientProvider t
     private const string ReceiptNumber = nameof(ReceiptNumber);
     private const decimal MinorUnitsPerUnit = 100m;
 
-    private readonly TableClient _tableClient = tableClientProvider.CreateCertificateHistoryClient();
+    private readonly Lazy<TableClient> _client = new(tableClientProvider.CreateCertificateHistoryClient);
+
+    private TableClient Table => _client.Value;
 
     public Task<CertificateHistoryRecord?> GetCurrentAsync(string code, CancellationToken cancellationToken) =>
         GetFirstAsync(TableClient.CreateQueryFilter($"PartitionKey eq {code}"), cancellationToken);
@@ -59,7 +62,7 @@ public sealed class AzureTableCertificateHistoryRepository(TableClientProvider t
         string? continuationToken,
         CancellationToken cancellationToken)
     {
-        var pages = _tableClient.QueryAsync<TableEntity>(filter, pageSize, cancellationToken: cancellationToken)
+        var pages = Table.QueryAsync<TableEntity>(filter, pageSize, cancellationToken: cancellationToken)
             .AsPages(continuationToken, pageSize);
 
         await foreach (var page in pages)
@@ -76,7 +79,7 @@ public sealed class AzureTableCertificateHistoryRepository(TableClientProvider t
     {
         try
         {
-            await _tableClient.AddEntityAsync(ToEntity(record), cancellationToken);
+            await Table.AddEntityAsync(ToEntity(record), cancellationToken);
             return StorageWriteResult.Created;
         }
         catch (RequestFailedException exception) when (
@@ -87,9 +90,65 @@ public sealed class AzureTableCertificateHistoryRepository(TableClientProvider t
         }
     }
 
+    public async IAsyncEnumerable<string> ListExpiredCodesAsync(
+        DateTimeOffset cutoffUtc,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var filter = TableClient.CreateQueryFilter($"EffectiveAtUtcTicks lt {cutoffUtc.UtcTicks}");
+        string? previousCode = null;
+
+        await foreach (var entity in Table.QueryAsync<TableEntity>(
+                           filter, select: ["PartitionKey"], cancellationToken: cancellationToken))
+        {
+            if (entity.PartitionKey != previousCode)
+            {
+                previousCode = entity.PartitionKey;
+                yield return previousCode;
+            }
+        }
+    }
+
+    public async Task DeleteExpiredHistoryAsync(
+        string code,
+        DateTimeOffset cutoffUtc,
+        CancellationToken cancellationToken)
+    {
+        var partitionFilter = TableClient.CreateQueryFilter($"PartitionKey eq {code}");
+        string? currentKey = null;
+        await foreach (var entity in Table.QueryAsync<TableEntity>(
+                           partitionFilter, maxPerPage: 1, select: ["RowKey"], cancellationToken: cancellationToken))
+        {
+            currentKey = entity.RowKey;
+            break;
+        }
+
+        if (currentKey is null)
+        {
+            throw new InvalidOperationException("The certificate has no current history row.");
+        }
+
+        // New transitions receive smaller keys, so they cannot enter the delete range.
+        var expiredFilter = TableClient.CreateQueryFilter(
+            $"PartitionKey eq {code} and RowKey gt {currentKey} and EffectiveAtUtcTicks lt {cutoffUtc.UtcTicks}");
+        await foreach (var entity in Table.QueryAsync<TableEntity>(
+                           expiredFilter, select: ["RowKey"], cancellationToken: cancellationToken))
+        {
+            var response = await Table.DeleteEntityAsync(code, entity.RowKey, cancellationToken: cancellationToken);
+            if (response.Status == 404)
+            {
+                var exception = new RequestFailedException(response);
+                if (exception.ErrorCode != TableErrorCode.EntityNotFound.ToString()
+                    && exception.ErrorCode != TableErrorCode.ResourceNotFound.ToString())
+                {
+                    throw exception;
+                }
+            }
+        }
+    }
+
     private async Task<CertificateHistoryRecord?> GetFirstAsync(string filter, CancellationToken cancellationToken)
     {
-        await foreach (var entity in _tableClient.QueryAsync<TableEntity>(
+        await foreach (var entity in Table.QueryAsync<TableEntity>(
                            filter, maxPerPage: 1, cancellationToken: cancellationToken))
         {
             return ToRecord(entity);
