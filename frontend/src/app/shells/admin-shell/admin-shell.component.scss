@@ -1,3 +1,10 @@
 :host {
   display: block;
 }
+
+@media (max-width: 400px) {
+  ion-tab-button {
+    --padding-start: 4px;
+    --padding-end: 4px;
+  }
+}

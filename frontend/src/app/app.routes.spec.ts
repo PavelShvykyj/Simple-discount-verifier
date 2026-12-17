@@ -28,6 +28,10 @@ describe('routes', () => {
               loadChildren: expect.any(Function),
             }),
             expect.objectContaining({
+              path: 'certificates',
+              loadComponent: expect.any(Function),
+            }),
+            expect.objectContaining({
               path: 'service',
               loadChildren: expect.any(Function),
             }),

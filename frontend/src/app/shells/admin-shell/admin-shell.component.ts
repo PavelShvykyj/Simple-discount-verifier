@@ -7,7 +7,7 @@ import {
   IonTabs,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { addCircleOutline, constructOutline, peopleOutline } from 'ionicons/icons';
+import { addCircleOutline, constructOutline, giftOutline, peopleOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'app-admin-shell',
@@ -17,6 +17,6 @@ import { addCircleOutline, constructOutline, peopleOutline } from 'ionicons/icon
 })
 export class AdminShellComponent {
   constructor() {
-    addIcons({ addCircleOutline, constructOutline, peopleOutline });
+    addIcons({ addCircleOutline, constructOutline, giftOutline, peopleOutline });
   }
 }

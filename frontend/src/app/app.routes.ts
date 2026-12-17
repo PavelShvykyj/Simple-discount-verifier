@@ -36,6 +36,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'certificates',
+        loadComponent: () =>
+          import('../pages/admin-certificates/ui/admin-certificates.page').then(
+            (m) => m.AdminCertificatesPage,
+          ),
+      },
+      {
         path: 'service',
         loadChildren: () =>
           import('../pages/admin-service/admin-service.routes').then(
