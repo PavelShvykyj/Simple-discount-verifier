@@ -18,6 +18,7 @@ namespace SimpleDiscountVerifier.Api.Functions.Admin;
 
 public sealed class AdminCertificatesFunction(
     CertificateTransitionService transitions,
+    CertificateTransitionPolicy policy,
     ICertificateHistoryRepository history,
     ILogger<AdminCertificatesFunction> logger)
 {
@@ -144,10 +145,16 @@ public sealed class AdminCertificatesFunction(
                     recordAtUtc is null ? null : CertificateStateResponse.FromRecord(recordAtUtc), JsonOptions);
             }
 
+            if (continuationToken is null && page.Items.Count > 0)
+            {
+                current = page.Items[0];
+            }
+
             var response = new CertificateHistoryResponse(
                 CertificateStateResponse.FromRecord(current),
                 page.Items.Select(CertificateStateResponse.FromRecord).ToArray(),
                 page.ContinuationToken is { } next ? CertificateHistoryCursor.Encode(cursorQuery, next) : null,
+                policy.GetAllowedTransitions(),
                 stateAtUtc);
             return await HttpResponseWriter.WriteJsonAsync(request, HttpStatusCode.OK, response, cancellationToken);
         }

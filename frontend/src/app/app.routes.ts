@@ -43,6 +43,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'certificates/history',
+        loadComponent: () =>
+          import('../pages/admin-certificates/ui/admin-certificate-history.page').then(
+            (m) => m.AdminCertificateHistoryPage,
+          ),
+      },
+      {
         path: 'service',
         loadChildren: () =>
           import('../pages/admin-service/admin-service.routes').then(

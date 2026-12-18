@@ -1,0 +1,54 @@
+.admin-page {
+  --background: var(--app-page-background);
+}
+
+.empty-state {
+  min-height: 40vh;
+}
+
+.empty-state ion-icon {
+  font-size: 3.5rem;
+}
+
+.certificate-code {
+  overflow-wrap: anywhere;
+}
+
+.certificate-summary {
+  --background: var(--app-surface-strong);
+  --border-color: var(--app-border);
+  --border-width: 1px;
+  --border-radius: 8px;
+  --ion-margin: 12px;
+}
+
+.certificate-summary strong {
+  color: var(--ion-text-color);
+}
+
+.history-entry__header {
+  gap: 8px;
+}
+
+.history-entry__header ion-note {
+  --color: var(--app-text-muted);
+  font-size: 0.75rem;
+}
+
+.history-entry__details {
+  overflow-wrap: anywhere;
+}
+
+ion-item:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: -2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

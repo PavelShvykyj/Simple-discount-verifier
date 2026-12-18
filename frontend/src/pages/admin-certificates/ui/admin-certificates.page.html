@@ -1,10 +1,30 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>Подарункові сертифікати</ion-title>
+    <ion-title>Сертифікати</ion-title>
     <ion-buttons slot="end">
+      <ion-button routerLink="/admin/certificates/history" [queryParams]="historyQueryParams()">
+        <ion-icon slot="start" name="search-outline" aria-hidden="true" />
+        Історія
+      </ion-button>
       <app-theme-mode-selector />
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="admin-page" />
+<ion-content>
+  <ion-grid fixed class="ion-padding">
+    <ion-row class="ion-justify-content-center">
+      <ion-col size="12" size-lg="8">
+        <ion-input
+          fill="outline"
+          label="Код сертифіката"
+          labelPlacement="stacked"
+          autocapitalize="off"
+          autocomplete="off"
+          autocorrect="off"
+          [formControl]="code"
+        />
+      </ion-col>
+    </ion-row>
+  </ion-grid>
+</ion-content>

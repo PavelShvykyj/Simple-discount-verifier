@@ -72,6 +72,11 @@ public sealed class CertificateTransitionPolicy
             : CertificateTransitionDecision.Disallowed;
     }
 
+    public IReadOnlyDictionary<string, string[]>? GetAllowedTransitions() =>
+        _transitions?.GroupBy(transition => transition.From).ToDictionary(
+            group => group.Key.ToString(),
+            group => group.Select(transition => transition.To.ToString()).Order(StringComparer.Ordinal).ToArray());
+
     private static bool TryParseStatus(string? name, out CertificateStatus status) =>
         Enum.TryParse(name, out status) && Enum.GetName(status) == name;
 }

@@ -1,0 +1,164 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/admin/certificates" text="" aria-label="Назад" />
+    </ion-buttons>
+    <ion-title>Історія</ion-title>
+    <ion-buttons slot="end">
+      <app-theme-mode-selector />
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <app-submit-search-field
+      label="Код сертифіката"
+      placeholder="Код сертифіката"
+      autocomplete="off"
+      [initialValue]="prefilledCode()"
+      [submitOnBlur]="false"
+      (submitted)="setSearchCode($event)"
+      (cleared)="setSearchCode(null)"
+    />
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="admin-page">
+  <ion-refresher
+    slot="fixed"
+    [disabled]="isRefreshDisabled()"
+    (ionRefresh)="refreshHistory($event)"
+  >
+    <ion-refresher-content />
+  </ion-refresher>
+
+  <ion-grid fixed class="ion-padding">
+    <ion-row class="ion-justify-content-center">
+      <ion-col size="12" size-lg="8">
+        @if (isLoading()) {
+          <ion-item lines="none" role="status">
+            <ion-spinner slot="start" name="crescent" aria-hidden="true" />
+            <ion-label>Завантажуємо історію сертифіката...</ion-label>
+          </ion-item>
+        } @else if (isSearchIdle()) {
+          <ion-text
+            color="medium"
+            class="empty-state ion-display-flex ion-flex-column ion-align-items-center ion-justify-content-center ion-text-center"
+          >
+            <ion-icon name="document-text-outline" aria-hidden="true" />
+            <p>Введіть код у полі вгорі й натисніть Enter або «Пошук» на клавіатурі.</p>
+          </ion-text>
+        }
+
+        @if (currentState(); as current) {
+          <ion-item class="certificate-summary ion-margin-bottom" lines="full">
+            <ion-label class="ion-text-wrap">
+              <h2 #summaryHeading tabindex="-1">
+                Сертифікат <span class="certificate-code">{{ current.code }}</span>
+              </h2>
+              <p>Номінал: {{ current.nominal }}</p>
+              <p>
+                Поточний стан: <strong>{{ current.label }}</strong>
+              </p>
+              @for (detail of current.details; track $index) {
+                <p class="history-entry__details">{{ detail }}</p>
+              }
+            </ion-label>
+          </ion-item>
+
+          @if (historyChanged()) {
+            <div class="ion-margin-bottom">
+              <p role="status">Стан сертифіката змінився під час перегляду.</p>
+              <ion-button fill="outline" (click)="retrySearch($event)">Оновити історію</ion-button>
+            </div>
+          }
+
+          <ion-list aria-label="Історія сертифіката">
+            @if (isPolicyUnavailable()) {
+              <ion-item color="warning" lines="none" role="status">
+                <ion-icon slot="start" name="warning-outline" aria-hidden="true" />
+                <ion-label class="ion-text-wrap">Поточні правила переходів недоступні.</ion-label>
+              </ion-item>
+            }
+
+            @for (row of rows(); track row.stateVersion) {
+              <ion-item
+                #historyRow
+                tabindex="-1"
+                lines="full"
+                [attr.aria-describedby]="row.previousTransitionId"
+              >
+                <ion-icon slot="start" [name]="row.icon" aria-hidden="true" />
+                <ion-label class="ion-text-wrap">
+                  <div
+                    class="history-entry__header ion-display-flex ion-align-items-baseline ion-justify-content-between"
+                  >
+                    <h2>{{ row.title }}</h2>
+                    <ion-note>
+                      <time class="ion-text-nowrap" [attr.datetime]="row.effectiveAtUtc">
+                        {{ row.dateLabel }}
+                      </time>
+                    </ion-note>
+                  </div>
+                  @for (detail of row.details; track $index) {
+                    <p class="history-entry__details">{{ detail }}</p>
+                  }
+                </ion-label>
+              </ion-item>
+              @if (row.transition; as transition) {
+                <ion-item color="danger" lines="none">
+                  <ion-icon slot="start" name="warning-outline" aria-hidden="true" />
+                  <ion-label class="ion-text-wrap">
+                    Порушення циклу
+                    <span class="visually-hidden" [id]="transition.id">
+                      {{ transition.text }}
+                    </span>
+                  </ion-label>
+                </ion-item>
+              }
+            }
+          </ion-list>
+
+          @if (paginationEndText(); as message) {
+            <p #paginationEnd tabindex="-1" class="ion-text-center">
+              {{ message }}
+            </p>
+          }
+        }
+
+        @if (errorMessage(); as message) {
+          <ion-text color="danger">
+            <p #historyError tabindex="-1" class="ion-text-center" role="alert">
+              {{ message }}
+            </p>
+          </ion-text>
+          @if (canRetrySearch()) {
+            <ion-button expand="block" color="secondary" (click)="retrySearch($event)">
+              Повторити пошук
+            </ion-button>
+          }
+        }
+
+        @if (paginationButton(); as button) {
+          <ion-button
+            expand="block"
+            color="secondary"
+            [attr.aria-disabled]="button.ariaDisabled"
+            (click)="continueHistory($event)"
+          >
+            {{ button.label }}
+          </ion-button>
+        }
+
+        @if (isLoadingMore()) {
+          <ion-text color="medium">
+            <p class="ion-text-center" role="status">
+              <ion-spinner name="crescent" aria-hidden="true" />
+              Завантажуємо ще записи...
+            </p>
+          </ion-text>
+        }
+        <span class="visually-hidden" role="status">{{ appendMessage() }}</span>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
+</ion-content>

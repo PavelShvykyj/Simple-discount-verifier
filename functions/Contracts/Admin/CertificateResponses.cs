@@ -8,5 +8,6 @@ public sealed record CertificateHistoryResponse(
     [property: JsonPropertyName("current")] CertificateStateResponse Current,
     [property: JsonPropertyName("items")] IReadOnlyList<CertificateStateResponse> Items,
     [property: JsonPropertyName("nextCursor")] string? NextCursor,
+    [property: JsonPropertyName("allowedTransitions")] IReadOnlyDictionary<string, string[]>? AllowedTransitions,
     [property: JsonPropertyName("stateAtUtc"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     JsonElement? StateAtUtc);
