@@ -8,18 +8,6 @@
       <app-theme-mode-selector />
     </ion-buttons>
   </ion-toolbar>
-
-  <ion-toolbar>
-    <app-submit-search-field
-      label="Код сертифіката"
-      placeholder="Код сертифіката"
-      autocomplete="off"
-      [initialValue]="prefilledCode()"
-      [submitOnBlur]="false"
-      (submitted)="setSearchCode($event)"
-      (cleared)="setSearchCode(null)"
-    />
-  </ion-toolbar>
 </ion-header>
 
 <ion-content class="admin-page">
@@ -34,6 +22,17 @@
   <ion-grid fixed class="ion-padding">
     <ion-row class="ion-justify-content-center">
       <ion-col size="12" size-lg="8">
+        <app-certificate-number-input
+          class="ion-margin-bottom"
+          [batchControl]="historyBatchControl"
+          [numberControl]="historyNumberControl"
+          submitLabel="Показати історію"
+          [submitDisabled]="historyInputDisabled()"
+          [helperText]="historyInputHelperText()"
+          [errorText]="historyInputErrorText()"
+          (submitted)="submitCertificateNumber()"
+        />
+
         @if (isLoading()) {
           <ion-item lines="none" role="status">
             <ion-spinner slot="start" name="crescent" aria-hidden="true" />
@@ -45,7 +44,7 @@
             class="empty-state ion-display-flex ion-flex-column ion-align-items-center ion-justify-content-center ion-text-center"
           >
             <ion-icon name="document-text-outline" aria-hidden="true" />
-            <p>Введіть код у полі вгорі й натисніть Enter або «Пошук» на клавіатурі.</p>
+            <p>Введіть або проскануйте код і натисніть «Показати історію».</p>
           </ion-text>
         }
 
@@ -53,7 +52,8 @@
           <ion-item class="certificate-summary ion-margin-bottom" lines="full">
             <ion-label class="ion-text-wrap">
               <h2 #summaryHeading tabindex="-1">
-                Сертифікат <span class="certificate-code">{{ current.code }}</span>
+                Сертифікат
+                <span class="certificate-code">{{ current.code | certificateVisibleCode }}</span>
               </h2>
               <p>Номінал: {{ current.nominal }}</p>
               <p>

@@ -1,5 +1,8 @@
 <ion-header>
   <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/admin/customers" text="" aria-label="Назад" />
+    </ion-buttons>
     <ion-title>Анкети</ion-title>
     <ion-buttons slot="end">
       <ion-button
@@ -95,13 +98,4 @@
     </ion-row>
   </ion-grid>
 
-  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-    <ion-fab-button
-      color="secondary"
-      aria-label="Додати анкету"
-      (click)="openCreateProfileModal()"
-    >
-      <ion-icon name="add-outline" aria-hidden="true" />
-    </ion-fab-button>
-  </ion-fab>
 </ion-content>

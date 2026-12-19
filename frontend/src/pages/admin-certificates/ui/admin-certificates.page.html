@@ -1,8 +1,12 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>Сертифікати</ion-title>
+    <ion-title>Видача сертифіката</ion-title>
     <ion-buttons slot="end">
-      <ion-button routerLink="/admin/certificates/history" [queryParams]="historyQueryParams()">
+      <ion-button
+        fill="clear"
+        aria-label="Відкрити історію сертифіката"
+        (click)="openHistory()"
+      >
         <ion-icon slot="start" name="search-outline" aria-hidden="true" />
         Історія
       </ion-button>
@@ -11,19 +15,167 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content>
+<ion-content class="certificate-issuance">
   <ion-grid fixed class="ion-padding">
     <ion-row class="ion-justify-content-center">
-      <ion-col size="12" size-lg="8">
-        <ion-input
-          fill="outline"
-          label="Код сертифіката"
-          labelPlacement="stacked"
-          autocapitalize="off"
-          autocomplete="off"
-          autocorrect="off"
-          [formControl]="code"
-        />
+      <ion-col size="12" size-md="8" size-lg="5">
+        <form novalidate [formGroup]="issuanceForm" (ngSubmit)="submit($event)">
+          <app-certificate-number-input
+            class="ion-margin-bottom"
+            [batchControl]="batchControl"
+            [numberControl]="numberControl"
+            [errorText]="numberErrorText()"
+            [helperText]="certificateHelperText()"
+            [helperColor]="certificateHelperColor()"
+            [pending]="isCertificatePending()"
+            [submitDisabled]="isIssuing()"
+            [scannerDisabled]="isIssuing()"
+          />
+
+          <ion-card class="certificate-issuance__card ion-no-margin ion-margin-bottom">
+            <ion-card-content>
+              <ion-input
+                label="Номер телефону"
+                labelPlacement="stacked"
+                type="text"
+                inputmode="numeric"
+                autocomplete="tel"
+                fill="outline"
+                maxlength="9"
+                pattern="[0-9]*"
+                [counter]="true"
+                placeholder="501234567"
+                helperText="Введіть 9 цифр номера."
+                [errorText]="phoneErrorText()"
+                [attr.aria-invalid]="phoneInvalid()"
+                formControlName="phone"
+              >
+                <ion-text slot="start" color="primary" aria-hidden="true">+380</ion-text>
+                @if (phoneConfirmed()) {
+                  <ion-icon
+                    slot="end"
+                    name="checkmark-circle"
+                    color="success"
+                    role="status"
+                    aria-label="Номер телефону підтверджено"
+                    aria-live="polite"
+                  />
+                }
+              </ion-input>
+
+              @if (profileLookupPending()) {
+                <div class="certificate-issuance__helper ion-margin-top">
+                  <ion-spinner name="crescent" aria-hidden="true" />
+                  <ion-note color="medium">Шукаємо збережену анкету...</ion-note>
+                </div>
+              } @else if (profileLookupFound()) {
+                <ion-note class="ion-margin-top" color="success">
+                  Анкету знайдено. Дані підставлено, SMS не потрібне.
+                </ion-note>
+              } @else if (profileLookupUnavailable()) {
+                <ion-note class="ion-margin-top" color="warning">
+                  Не вдалося перевірити анкету. Змініть номер або повторіть введення пізніше.
+                </ion-note>
+              } @else if (profileLookupNotFound()) {
+                <ion-button
+                  [appDisabledButtonColor]="!canSendActivationCode()"
+                  class="ion-margin-top"
+                  color="secondary"
+                  expand="block"
+                  type="button"
+                  [disabled]="!canSendActivationCode()"
+                  [attr.aria-busy]="isSendingActivationCode()"
+                  (click)="sendActivationCode()"
+                >
+                  @if (isSendingActivationCode()) {
+                    <ion-spinner name="crescent" aria-hidden="true" />
+                    <span class="ion-margin-start">{{ activationCodeButtonText() }}</span>
+                  } @else {
+                    {{ activationCodeButtonText() }}
+                  }
+                </ion-button>
+              }
+
+              @if (shouldShowActivationCode()) {
+                <div class="ion-padding-top ion-text-center">
+                  <ion-note color="medium">Попросіть клієнта продиктувати дві цифри з SMS.</ion-note>
+                  <ion-input-otp
+                    class="ion-margin-top"
+                    aria-label="Код підтвердження телефону"
+                    fill="outline"
+                    shape="soft"
+                    type="number"
+                    required
+                    [length]="2"
+                    [attr.aria-invalid]="isActivationCodeMismatch()"
+                    [formControl]="activationCodeControl"
+                  >
+                    @if (isActivationCodeMismatch()) {
+                      <ion-note color="danger" role="alert" aria-live="polite">
+                        Код не збігається.
+                      </ion-note>
+                    }
+                  </ion-input-otp>
+                </div>
+              }
+            </ion-card-content>
+          </ion-card>
+
+          <ion-card class="certificate-issuance__card ion-no-margin">
+            <ion-card-content>
+              @for (field of fieldViews; track field.config.code; let isLast = $last) {
+                <div [class.ion-margin-bottom]="!isLast">
+                  @if (field.isTextarea) {
+                    <ion-textarea
+                      [label]="field.config.label"
+                      labelPlacement="stacked"
+                      fill="outline"
+                      [autoGrow]="true"
+                      [counter]="field.showCounter"
+                      [attr.maxlength]="field.maxLength"
+                      [errorText]="field.errorText()"
+                      [class.ion-touched]="field.touched()"
+                      [attr.aria-invalid]="field.invalid()"
+                      [formControl]="field.control"
+                    />
+                  } @else {
+                    <ion-input
+                      [label]="field.config.label"
+                      labelPlacement="stacked"
+                      [type]="field.inputType"
+                      [autocomplete]="field.autocomplete"
+                      fill="outline"
+                      [counter]="field.showCounter"
+                      [attr.maxlength]="field.maxLength"
+                      [errorText]="field.errorText()"
+                      [class.ion-touched]="field.touched()"
+                      [attr.aria-invalid]="field.invalid()"
+                      [formControl]="field.control"
+                    />
+                  }
+                </div>
+              }
+            </ion-card-content>
+          </ion-card>
+
+          <div class="ion-padding-top">
+            <ion-button
+              [appDisabledButtonColor]="!canSubmit()"
+              expand="block"
+              size="large"
+              type="submit"
+              [disabled]="!canSubmit()"
+              [attr.aria-busy]="isIssuing()"
+            >
+              @if (isIssuing()) {
+                <ion-spinner name="crescent" aria-hidden="true" />
+                <span class="ion-margin-start">Видаємо...</span>
+              } @else {
+                Видати сертифікат
+              }
+            </ion-button>
+          </div>
+        </form>
       </ion-col>
     </ion-row>
   </ion-grid>

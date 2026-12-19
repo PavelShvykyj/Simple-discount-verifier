@@ -1,0 +1,82 @@
+<ion-card class="certificate-number-input ion-no-margin">
+  <ion-card-content (keydown.enter)="onEnter($event)">
+    <div class="certificate-number-input__heading ion-text-center">
+      <ion-note color="medium">{{ heading() }}</ion-note>
+    </div>
+
+    <div class="certificate-number-input__number">
+      <div class="certificate-number-input__row">
+        <ion-input-otp
+          aria-label="Перші дві цифри коду сертифіката"
+          fill="outline"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          size="small"
+          shape="soft"
+          type="text"
+          [length]="2"
+          [class.ion-valid]="batchValid()"
+          [class.ion-invalid]="batchInvalid()"
+          [formControl]="batchControl()"
+        />
+      </div>
+      <div class="certificate-number-input__row">
+          <div class="certificate-number-input__field">
+            <ion-input-otp
+              aria-label="Останні шість цифр коду сертифіката"
+              fill="outline"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              size="small"
+              shape="soft"
+              type="text"
+              [length]="6"
+              [class.ion-valid]="numberValid()"
+              [class.ion-invalid]="numberInvalid()"
+              [formControl]="numberControl()"
+            />
+            @if (numberInvalid() && errorText()) {
+              <ion-note color="danger" role="alert" aria-live="polite">
+                {{ errorText() }}
+              </ion-note>
+            }
+          </div>
+      </div>
+    </div>
+
+    @if (helperVisible()) {
+        <div class="certificate-number-input__helper ion-margin-top ion-text-center" aria-live="polite">
+          @if (pending()) {
+            <ion-spinner name="crescent" aria-hidden="true" />
+          }
+          @if (helperText()) {
+            <ion-note [color]="helperColor()">{{ helperText() }}</ion-note>
+          }
+        </div>
+    }
+
+    @if (submitLabel(); as label) {
+      <ion-button
+        class="ion-margin-top"
+        expand="block"
+        type="button"
+        [disabled]="submitDisabled()"
+        (click)="submit()"
+      >
+        {{ label }}
+      </ion-button>
+    }
+
+    <ion-button
+      class="ion-margin-top"
+      color="secondary"
+      expand="block"
+      type="button"
+      [disabled]="scannerDisabled()"
+      (click)="openCertificateScanner()"
+    >
+      <ion-icon slot="start" name="barcode-outline" aria-hidden="true" />
+      Сканувати QR-код
+    </ion-button>
+  </ion-card-content>
+</ion-card>

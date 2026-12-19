@@ -89,7 +89,6 @@ describe('AdminShellComponent', () => {
         button.textContent?.trim(),
       ]),
     ).toEqual([
-      ['customer-create', '/admin/customer-create', 'Створити анкету'],
       ['customers', '/admin/customers', 'Анкети'],
       ['certificates', '/admin/certificates', 'Сертифікати'],
       ['service', '/admin/service', 'Сервіс'],

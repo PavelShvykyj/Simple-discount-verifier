@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import {
   AbstractControl,
   FormControl,
@@ -33,7 +34,7 @@ import {
   ModalController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { barcodeOutline, checkmarkCircle, closeOutline } from 'ionicons/icons';
+import { barcodeOutline, checkmarkCircle, closeOutline, searchOutline } from 'ionicons/icons';
 import { take } from 'rxjs';
 
 import { AdminCustomerProfilesApi } from '../../../entities/customer-profile/api/admin-customer-profiles.api';
@@ -58,6 +59,7 @@ import { ThemeModeSelectorComponent } from '../../../shared/theme/ui/theme-mode-
 import { ConfirmActionSheetService } from '../../../shared/ui/confirm-action-sheet/confirm-action-sheet.service';
 import { DisabledButtonColorDirective } from '../../../shared/ui/disabled-button-color/disabled-button-color.directive';
 import { AppToastService } from '../../../shared/ui/toast/app-toast.service';
+import { CustomerProfileFormDraftService } from '../model/customer-profile-form-draft.service';
 
 type CustomerProfileFormMode = 'create' | 'edit';
 type CustomerProfileFormPresentation = 'page' | 'modal';
@@ -104,6 +106,7 @@ interface CustomerProfileFormFieldView {
     IonTitle,
     IonToolbar,
     ReactiveFormsModule,
+    RouterLink,
     ThemeModeSelectorComponent,
   ],
   templateUrl: './customer-profile-form.component.html',
@@ -115,6 +118,7 @@ export class CustomerProfileFormComponent {
   private readonly modalController = inject(ModalController);
   private readonly confirmActionSheet = inject(ConfirmActionSheetService);
   private readonly toast = inject(AppToastService);
+  private readonly draftService = inject(CustomerProfileFormDraftService);
   private readonly modeState = signal<CustomerProfileFormMode>('create');
   private readonly presentationState = signal<CustomerProfileFormPresentation>('page');
   private readonly profileState = signal<CustomerProfile | null>(null);
@@ -123,7 +127,8 @@ export class CustomerProfileFormComponent {
   private hasCanDismissHost = false;
 
   constructor() {
-    addIcons({ barcodeOutline, checkmarkCircle, closeOutline });
+    addIcons({ barcodeOutline, checkmarkCircle, closeOutline, searchOutline });
+    queueMicrotask(() => this.restorePageDraft());
 
     this.phoneControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -358,6 +363,36 @@ export class CustomerProfileFormComponent {
     this.physicalCardNumberControl.markAsTouched();
   }
 
+  protected saveDraftForNavigation(): void {
+    if (this.isModalPresentation() || !this.isCreateMode()) {
+      return;
+    }
+
+    this.draftService.save({
+      ...this.profileForm.getRawValue(),
+      activationCodeCandidate: this.activationCodeCandidate(),
+      activationCode: this.activationCodeControl.value,
+      isActivationCodeSent: this.isActivationCodeSent(),
+    });
+  }
+
+  private restorePageDraft(): void {
+    if (this.isModalPresentation() || !this.isCreateMode()) {
+      return;
+    }
+
+    const draft = this.draftService.get();
+    if (draft === null) {
+      return;
+    }
+
+    this.profileForm.patchValue(draft);
+    this.activationCodeCandidate.set(draft.activationCodeCandidate);
+    this.isActivationCodeSent.set(draft.isActivationCodeSent);
+    this.activationCodeControl.setValue(draft.activationCode, { emitEvent: false });
+    this.profileForm.markAsDirty();
+  }
+
   protected sendActivationCode(): void {
     if (!this.canSendActivationCode()) {
       return;
@@ -467,6 +502,7 @@ export class CustomerProfileFormComponent {
     this.profileForm.markAsPristine();
     this.profileForm.markAsUntouched();
     this.resetActivationCode();
+    this.draftService.clear();
   }
 
   private resetActivationCode(): void {
