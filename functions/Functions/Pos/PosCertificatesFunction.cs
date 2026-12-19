@@ -57,7 +57,8 @@ public sealed class PosCertificatesFunction(
                 ? await WriteErrorAsync(request,
                     new ApplicationError("certificate_not_found", "The certificate was not found.", HttpStatusCode.NotFound),
                     cancellationToken)
-                : await WriteStateAsync(request, current, cancellationToken);
+                : await HttpResponseWriter.WriteJsonAsync(request, HttpStatusCode.OK,
+                    CertificateStateResponse.FromRecordWithAnswers(current), cancellationToken);
         }
         catch (Exception exception) when (
             !cancellationToken.IsCancellationRequested && CertificateStorageFailure.IsTemporary(exception))

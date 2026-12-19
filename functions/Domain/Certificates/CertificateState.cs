@@ -18,7 +18,10 @@ public abstract record CertificateState
         public override CertificateStatus Status => CertificateStatus.AtBranch;
     }
 
-    public sealed record WithCustomer(string CustomerPhone, string CustomerName) : CertificateState
+    public sealed record WithCustomer(
+        string CustomerPhone,
+        string CustomerName,
+        IReadOnlyList<CertificateAnswer>? Answers = null) : CertificateState
     {
         public override CertificateStatus Status => CertificateStatus.WithCustomer;
     }
@@ -33,3 +36,5 @@ public abstract record CertificateState
         public override CertificateStatus Status => CertificateStatus.WithWaiter;
     }
 }
+
+public sealed record CertificateAnswer(string Code, string Value);

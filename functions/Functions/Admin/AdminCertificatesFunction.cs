@@ -11,6 +11,7 @@ using SimpleDiscountVerifier.Api.Application.Common;
 using SimpleDiscountVerifier.Api.Contracts.Admin;
 using SimpleDiscountVerifier.Api.Contracts.Common;
 using SimpleDiscountVerifier.Api.Domain.Certificates;
+using SimpleDiscountVerifier.Api.Domain.CustomerProfiles;
 using SimpleDiscountVerifier.Api.Functions.Http;
 using SimpleDiscountVerifier.Api.Infrastructure.Storage;
 
@@ -35,10 +36,21 @@ public sealed class AdminCertificatesFunction(
         CancellationToken cancellationToken)
     {
         CertificateIssueRequest? body;
+        QuestionnaireInputAnswer?[]? suppliedAnswers = null;
         try
         {
             body = await JsonSerializer.DeserializeAsync<CertificateIssueRequest>(
                 request.Body, JsonOptions, cancellationToken);
+
+            if (body is not null && body.Answers.ValueKind != JsonValueKind.Undefined)
+            {
+                if (body.Answers.ValueKind != JsonValueKind.Array)
+                {
+                    return await WriteInvalidRequestAsync(request, "answers must be an array.", cancellationToken);
+                }
+
+                suppliedAnswers = body.Answers.Deserialize<QuestionnaireInputAnswer?[]>(JsonOptions);
+            }
         }
         catch (JsonException)
         {
@@ -62,16 +74,39 @@ public sealed class AdminCertificatesFunction(
                 cancellationToken);
         }
 
+        CertificateAnswer[]? answers = null;
+        if (suppliedAnswers is not null)
+        {
+            if (suppliedAnswers.Any(answer => answer is null))
+            {
+                return await WriteInvalidRequestAsync(request, "answers must contain answer objects.", cancellationToken);
+            }
+
+            var validation = QuestionnaireDefinition.Validate(suppliedAnswers.Select(answer => answer!));
+            if (validation.Value is not { } validatedAnswers)
+            {
+                return await WriteInvalidRequestAsync(request, "answers contains invalid questionnaire data.", cancellationToken);
+            }
+
+            if (!validatedAnswers.Any(answer => answer.Code == "fullName" && answer.Value == body.CustomerName))
+            {
+                return await WriteInvalidRequestAsync(request, "The fullName answer must match customerName.", cancellationToken);
+            }
+
+            answers = validatedAnswers.Where(answer => answer.Value is not null)
+                .Select(answer => new CertificateAnswer(answer.Code, answer.Value!)).ToArray();
+        }
+
         try
         {
             var result = await transitions.ApplyAsync(
                 body.Code, body.ExpectedStateVersion,
-                new CertificateState.WithCustomer(body.CustomerPhone, body.CustomerName),
+                new CertificateState.WithCustomer(body.CustomerPhone, body.CustomerName, answers),
                 cancellationToken);
 
             return result.IsSuccess
                 ? await HttpResponseWriter.WriteJsonAsync(
-                    request, HttpStatusCode.OK, CertificateStateResponse.FromRecord(result.Value!), cancellationToken)
+                    request, HttpStatusCode.OK, CertificateStateResponse.FromRecordWithAnswers(result.Value!), cancellationToken)
                 : await WriteErrorAsync(request, result.Error!, cancellationToken);
         }
         catch (Exception exception) when (

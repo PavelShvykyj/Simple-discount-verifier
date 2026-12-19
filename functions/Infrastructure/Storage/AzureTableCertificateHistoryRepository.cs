@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Azure;
 using Azure.Data.Tables;
 using Azure.Data.Tables.Models;
@@ -181,6 +182,10 @@ public sealed class AzureTableCertificateHistoryRepository(TableClientProvider t
             case CertificateState.WithCustomer withCustomer:
                 entity[CustomerPhone] = withCustomer.CustomerPhone;
                 entity[CustomerName] = withCustomer.CustomerName;
+                if (withCustomer.Answers is { } answers)
+                {
+                    entity[StorageConstants.Properties.AnswersJson] = JsonSerializer.Serialize(answers, StorageJson.Options);
+                }
                 break;
             case CertificateState.WithWaiter withWaiter:
                 entity[BranchCode] = withWaiter.BranchCode;
@@ -205,7 +210,10 @@ public sealed class AzureTableCertificateHistoryRepository(TableClientProvider t
                 TableStorageMapper.GetOptionalString(entity, BranchName)),
             nameof(CertificateStatus.WithCustomer) => new CertificateState.WithCustomer(
                 TableStorageMapper.GetRequiredString(entity, CustomerPhone),
-                TableStorageMapper.GetRequiredString(entity, CustomerName)),
+                TableStorageMapper.GetRequiredString(entity, CustomerName),
+                TableStorageMapper.GetOptionalString(entity, StorageConstants.Properties.AnswersJson) is { } answersJson
+                    ? JsonSerializer.Deserialize<CertificateAnswer[]>(answersJson, StorageJson.Options)
+                    : null),
             nameof(CertificateStatus.WithWaiter) => new CertificateState.WithWaiter(
                 TableStorageMapper.GetRequiredString(entity, BranchCode),
                 TableStorageMapper.GetRequiredString(entity, BranchName),

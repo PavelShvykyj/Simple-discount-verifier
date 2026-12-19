@@ -71,8 +71,33 @@ public sealed class CertificateTransitionService(
             : VersionConflict();
     }
 
-    private static bool IsReplay(CertificateHistoryRecord record, string? nextVersion, CertificateState targetState) =>
-        record.StateVersion == nextVersion && record.State == targetState;
+    private static bool IsReplay(CertificateHistoryRecord record, string? nextVersion, CertificateState targetState)
+    {
+        if (record.StateVersion != nextVersion)
+        {
+            return false;
+        }
+
+        if (record.State is CertificateState.WithCustomer current && targetState is CertificateState.WithCustomer target)
+        {
+            return current.CustomerPhone == target.CustomerPhone
+                && current.CustomerName == target.CustomerName
+                && AnswersMatch(current.Answers, target.Answers);
+        }
+
+        return record.State == targetState;
+    }
+
+    private static bool AnswersMatch(IReadOnlyList<CertificateAnswer>? current, IReadOnlyList<CertificateAnswer>? target)
+    {
+        if (current is null || target is null)
+        {
+            return current is null && target is null;
+        }
+
+        return current.OrderBy(answer => answer.Code, StringComparer.Ordinal)
+            .SequenceEqual(target.OrderBy(answer => answer.Code, StringComparer.Ordinal));
+    }
 
     private static ApplicationResult<CertificateHistoryRecord> VersionConflict() =>
         Failure("state_version_conflict", "The expected certificate state version does not match.", HttpStatusCode.Conflict);
