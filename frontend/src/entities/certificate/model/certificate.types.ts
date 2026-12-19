@@ -16,6 +16,7 @@ export interface CertificateState {
   readonly waiterCode?: string;
   readonly waiterName?: string;
   readonly receiptNumber?: string;
+  readonly answers?: readonly CertificateAnswer[];
 }
 
 export interface CertificateHistoryPage {
@@ -23,4 +24,17 @@ export interface CertificateHistoryPage {
   readonly items: readonly CertificateState[];
   readonly nextCursor: string | null;
   readonly allowedTransitions?: CertificateAllowedTransitions | null;
+}
+
+export interface CertificateAnswer {
+  readonly code: string;
+  readonly value: string | null;
+}
+
+export interface CertificateIssueRequest {
+  readonly code: string;
+  readonly expectedStateVersion: string;
+  readonly customerPhone: string;
+  readonly customerName: string;
+  readonly answers: readonly CertificateAnswer[];
 }

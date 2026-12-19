@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, input, NO_ERRORS_SCHEMA, output } from '@angular/core';
+import { FormControl } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
@@ -8,6 +9,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { CertificateHistoryPage } from '../../../entities/certificate/model/certificate.types';
 import type { AdminCertificateHistoryPage } from './admin-certificate-history.page';
+import { CertificateVisibleCodePipe } from '../../../entities/certificate/utils/certificate-visible-code.pipe';
 
 function mockIonicComponents(): void {
   const components = [
@@ -15,12 +17,15 @@ function mockIonicComponents(): void {
     'IonBackButton',
     'IonButton',
     'IonButtons',
+    'IonCard',
+    'IonCardContent',
     'IonCol',
     'IonContent',
     'IonGrid',
     'IonHeader',
     'IonIcon',
     'IonItem',
+    'IonInputOtp',
     'IonLabel',
     'IonList',
     'IonNote',
@@ -35,7 +40,10 @@ function mockIonicComponents(): void {
   ];
   // The Node test runner cannot load Ionic's component directory as an ES module.
   vi.doMock('@ionic/angular/standalone', () =>
-    Object.fromEntries(components.map((name) => [name, class {}])),
+    Object.fromEntries([
+      ...components.map((name) => [name, class {}] as const),
+      ['ModalController', class {}] as const,
+    ]),
   );
 }
 
@@ -50,11 +58,11 @@ const current: CertificateHistoryPage['current'] = {
   customerPhone: '+380000000000',
 };
 
-@Component({ selector: 'app-submit-search-field', template: '' })
-class SearchFieldStub {
-  readonly initialValue = input('');
-  readonly submitted = output<string>();
-  readonly cleared = output<void>();
+@Component({ selector: 'app-certificate-number-input', template: '' })
+class CertificateNumberInputStub {
+  readonly batchControl = input.required<FormControl<string>>();
+  readonly numberControl = input.required<FormControl<string>>();
+  readonly submitted = output<void>();
 }
 
 describe('AdminCertificateHistoryPage', () => {
@@ -78,7 +86,10 @@ describe('AdminCertificateHistoryPage', () => {
         provideHttpClientTesting(),
       ],
     }).overrideComponent(HistoryPage, {
-      set: { imports: [SearchFieldStub], schemas: [NO_ERRORS_SCHEMA] },
+      set: {
+        imports: [CertificateNumberInputStub, CertificateVisibleCodePipe],
+        schemas: [NO_ERRORS_SCHEMA],
+      },
     });
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create();
@@ -90,26 +101,31 @@ describe('AdminCertificateHistoryPage', () => {
     await harness.navigateByUrl('/history?code=000123');
     firstPage();
     const field = harness
-      .routeDebugElement!.query(By.directive(SearchFieldStub))
-      .injector.get(SearchFieldStub);
-    expect(field.initialValue()).toBe('000123');
+      .routeDebugElement!.query(By.directive(CertificateNumberInputStub))
+      .injector.get(CertificateNumberInputStub);
+    expect(field.batchControl().value).toBe('');
+    expect(field.numberControl().value).toBe('');
 
-    field.submitted.emit('000456');
+    field.batchControl().setValue('02');
+    field.numberControl().setValue('004693');
+    field.submitted.emit();
     await harness.fixture.whenStable();
-    http.expectOne(`${historyApi}?code=000456`).flush({
-      current: { ...current, code: '000456' },
+    http.expectOne(`${historyApi}?code=GC2-0046934`).flush({
+      current: { ...current, code: 'GC2-0046934' },
       items: [],
       allowedTransitions: {},
       nextCursor: null,
     });
     harness.detectChanges();
-    expect(field.initialValue()).toBe('000456');
-    expect(TestBed.inject(Router).url).toBe('/history?code=000456');
+    expect(field.batchControl().value).toBe('02');
+    expect(TestBed.inject(Router).url).toBe('/history?code=2-4693');
 
-    field.cleared.emit();
+    const page = harness.routeDebugElement!.componentInstance as {
+      setSearchCode: (code: string | null) => void;
+    };
+    page.setSearchCode(null);
     await harness.fixture.whenStable();
     harness.detectChanges();
-    expect(field.initialValue()).toBe('');
     expect(TestBed.inject(Router).url).toBe('/history');
     expect(harness.routeNativeElement!.querySelector('.certificate-summary')).toBeNull();
   });

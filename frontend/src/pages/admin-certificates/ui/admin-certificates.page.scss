@@ -52,3 +52,29 @@ ion-item:focus-visible {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.certificate-issuance {
+  --background: var(--app-page-background);
+}
+
+.certificate-issuance__card {
+  border: 1px solid var(--app-border);
+  box-shadow: none;
+}
+
+.certificate-issuance__helper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 20px;
+
+  ion-spinner {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.certificate-issuance__card ion-button {
+  margin-bottom: 0;
+}

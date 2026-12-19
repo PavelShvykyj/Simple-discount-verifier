@@ -21,4 +21,29 @@ describe('AdminCertificatesApi', () => {
       .flush({});
     http.verify();
   });
+
+  it('posts the complete issuance request', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const api = TestBed.inject(AdminCertificatesApi);
+    const http = TestBed.inject(HttpTestingController);
+    const request = {
+      code: 'GC2-0046934',
+      expectedStateVersion: '9999999999999999999',
+      customerPhone: '+380501234567',
+      customerName: 'Олена Коваленко',
+      answers: [
+        { code: 'fullName', value: 'Олена Коваленко' },
+        { code: 'birthDate', value: null },
+      ],
+    };
+
+    api.issue(request).subscribe();
+    const sent = http.expectOne('/api/backoffice/certificates/issue');
+    expect(sent.request.method).toBe('POST');
+    expect(sent.request.body).toEqual(request);
+    sent.flush({});
+    http.verify();
+  });
 });

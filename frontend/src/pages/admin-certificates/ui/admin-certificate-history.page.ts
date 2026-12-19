@@ -12,7 +12,8 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonBackButton,
@@ -46,6 +47,13 @@ import {
 import { distinctUntilChanged, map } from 'rxjs';
 
 import { AdminCertificatesApi } from '../../../entities/certificate/api/admin-certificates.api';
+import { CertificateVisibleCodePipe } from '../../../entities/certificate/utils/certificate-visible-code.pipe';
+import {
+  createCertificateCode,
+  createVisibleCertificateCode,
+  parseCertificateCode,
+  parseVisibleCertificateCode,
+} from '../../../entities/certificate/model/certificate-code';
 import {
   CertificateAllowedTransitions,
   CertificateState,
@@ -53,7 +61,7 @@ import {
 } from '../../../entities/certificate/model/certificate.types';
 import { PagedDataSource } from '../../../shared/lib/data-source/paged-data-source';
 import { ThemeModeSelectorComponent } from '../../../shared/theme/ui/theme-mode-selector.component';
-import { SubmitSearchFieldComponent } from '../../../shared/ui/submit-search-field/submit-search-field.component';
+import { CertificateNumberInputComponent } from './certificate-number-input.component';
 import {
   certificateStateLabels,
   describeCertificateDetails,
@@ -90,7 +98,8 @@ const historyIcons: Record<CertificateStatus, string> = {
     IonText,
     IonTitle,
     IonToolbar,
-    SubmitSearchFieldComponent,
+    CertificateVisibleCodePipe,
+    CertificateNumberInputComponent,
     ThemeModeSelectorComponent,
   ],
   providers: [DatePipe],
@@ -142,12 +151,42 @@ export class AdminCertificateHistoryPage {
         }
       }
 
+
       return 'unavailable';
     },
   });
   private readonly activeRefresher = signal<HTMLIonRefresherElement | null>(null);
 
   protected readonly prefilledCode = signal('');
+  protected readonly historyBatchControl = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(/^\d{2}$/)],
+  });
+  protected readonly historyNumberControl = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(/^\d{6}$/), Validators.min(1000)],
+  });
+  private readonly historyBatchEvent = toSignal(
+    this.historyBatchControl.events.pipe(takeUntilDestroyed(this.destroyRef)),
+  );
+  private readonly historyNumberEvent = toSignal(
+    this.historyNumberControl.events.pipe(takeUntilDestroyed(this.destroyRef)),
+  );
+  protected readonly historyCode = computed(() => {
+    this.historyBatchEvent();
+    this.historyNumberEvent();
+    return createCertificateCode(this.historyBatchControl.value, this.historyNumberControl.value);
+  });
+  protected readonly historyInputDisabled = computed(() => this.historyCode() === null);
+  protected readonly historyInputHelperText = computed(() => {
+    return 'Введіть або проскануйте код сертифіката.';
+  });
+  protected readonly historyInputErrorText = computed(() => {
+    this.historyNumberEvent();
+    return this.historyNumberControl.hasError('min')
+      ? 'Номер сертифіката має бути не менше 1000.'
+      : '';
+  });
   protected readonly historyChanged = signal(false);
   protected readonly appendMessage = signal('');
   private readonly view = this.dataSource.connect();
@@ -245,8 +284,17 @@ export class AdminCertificateHistoryPage {
       )
       .subscribe((code) => {
         this.prefilledCode.set(code);
+        const parts = parseVisibleCertificateCode(code) ?? parseCertificateCode(code);
+        this.historyBatchControl.setValue(parts?.batch.padStart(2, '0') ?? '', {
+          emitEvent: false,
+        });
+        this.historyNumberControl.setValue(parts?.number.padStart(6, '0') ?? '', {
+          emitEvent: false,
+        });
 
-        if (code) {
+        if (parts !== null) {
+          this.loadHistory(parts.code);
+        } else if (code) {
           this.loadHistory(code);
         } else {
           this.resetHistory();
@@ -293,6 +341,16 @@ export class AdminCertificateHistoryPage {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  protected submitCertificateNumber(): void {
+    const visibleCode = createVisibleCertificateCode(
+      this.historyBatchControl.value,
+      this.historyNumberControl.value,
+    );
+    if (visibleCode !== null) {
+      this.setSearchCode(visibleCode);
+    }
   }
 
   protected continueHistory(event: Event): void {

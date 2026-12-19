@@ -1,0 +1,65 @@
+:host {
+  display: block;
+}
+
+.certificate-number-input {
+  border: 1px solid var(--app-border);
+  box-shadow: none;
+}
+
+.certificate-number-input__number {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px auto 0;
+
+  ion-input-otp {
+    flex: 0 0 auto;
+  }
+}
+
+.certificate-number-input__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.certificate-number-input__row:first-child ion-input-otp {
+  --padding-bottom: 0;
+}
+
+.certificate-number-input__row:last-child ion-input-otp {
+  --padding-top: 0;
+  --padding-bottom: 0;
+}
+
+.certificate-number-input__field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.certificate-number-input__helper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 20px;
+
+  ion-spinner {
+    width: 18px;
+    height: 18px;
+  }
+
+  .certificate-number-input__heading {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+}
+
