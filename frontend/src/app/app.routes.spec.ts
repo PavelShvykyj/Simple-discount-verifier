@@ -17,11 +17,11 @@ describe('routes', () => {
             expect.objectContaining({
               path: '',
               pathMatch: 'full',
-              redirectTo: 'customer-create',
+              redirectTo: 'customers',
             }),
             expect.objectContaining({
               path: 'customer-create',
-              loadComponent: expect.any(Function),
+              redirectTo: 'customers',
             }),
             expect.objectContaining({
               path: 'customers',

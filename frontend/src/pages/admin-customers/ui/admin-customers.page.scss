@@ -1,6 +1,10 @@
 .admin-page {
   --background: var(--app-page-background);
   --padding-bottom: 90px;
+
+  ion-list {
+    background: transparent;
+  }
 }
 
 .empty-state {

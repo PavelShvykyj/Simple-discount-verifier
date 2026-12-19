@@ -462,6 +462,27 @@ describe('CustomerProfileFormComponent', () => {
     expect(getActivationCodeControl(component).value).toBe('');
   });
 
+  it('restores page form data and activation state after list navigation', async () => {
+    api.sendActivationCodeSms.mockReturnValue(of(void 0));
+    setCreateFormValues(component);
+    sendAndMatchActivationCode(component, '07');
+
+    (
+      component as {
+        saveDraftForNavigation: () => void;
+      }
+    ).saveDraftForNavigation();
+
+    const restored = TestBed.runInInjectionContext(() => new CustomerProfileFormComponent());
+    await Promise.resolve();
+
+    expect(getPhoneControl(restored).value).toBe('501234567');
+    expect(getPhysicalCardNumberControl(restored).value).toBe('4820001234565');
+    expect(getAnswerControl(restored, 'fullName').value).toBe('Олена Коваленко');
+    expect(getActivationCodeControl(restored).value).toBe('07');
+    expect(isActivationCodeMatched(restored)).toBe(true);
+  });
+
   it('retains the generated code for retry after the first send fails', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     api.sendActivationCodeSms

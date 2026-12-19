@@ -19,14 +19,12 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'customer-create',
+        redirectTo: 'customers',
       },
       {
         path: 'customer-create',
-        loadComponent: () =>
-          import('../features/customer-profile-form/ui/customer-profile-form.component').then(
-            (m) => m.CustomerProfileFormComponent,
-          ),
+        pathMatch: 'full',
+        redirectTo: 'customers',
       },
       {
         path: 'customers',
