@@ -150,11 +150,11 @@ export class AdminCertificatesPage {
 
   protected readonly batchControl = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.pattern(/^\d{2}$/), positiveBatchValidator],
+    validators: [Validators.required, Validators.pattern(/^\d{1,2}$/), Validators.min(1)],
   });
   protected readonly numberControl = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.pattern(/^\d{6}$/), Validators.min(1000)],
+    validators: [Validators.required, Validators.pattern(/^\d{4,6}$/), Validators.min(1000)],
   });
   protected readonly certificateForm = new FormGroup(
     {
@@ -679,12 +679,6 @@ function createFieldValidators(field: CustomerProfileFieldConfig): ValidatorFn[]
 function requiredTrimmedValidator(control: AbstractControl): ValidationErrors | null {
   return String(control.value ?? '').trim().length > 0 ? null : { required: true };
 }
-
-function positiveBatchValidator(control: AbstractControl): ValidationErrors | null {
-  const value = String(control.value ?? '');
-  return /^\d{2}$/.test(value) && Number(value) > 0 ? null : { positiveBatch: true };
-}
-
 
 function certificatePartsValidator(control: AbstractControl): ValidationErrors | null {
   const batch = String(control.get('batch')?.value ?? '');

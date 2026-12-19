@@ -25,7 +25,7 @@ function mockIonicComponents(): void {
     'IonHeader',
     'IonIcon',
     'IonItem',
-    'IonInputOtp',
+    'IonInput',
     'IonLabel',
     'IonList',
     'IonNote',
@@ -106,8 +106,8 @@ describe('AdminCertificateHistoryPage', () => {
     expect(field.batchControl().value).toBe('');
     expect(field.numberControl().value).toBe('');
 
-    field.batchControl().setValue('02');
-    field.numberControl().setValue('004693');
+    field.batchControl().setValue('2');
+    field.numberControl().setValue('4693');
     field.submitted.emit();
     await harness.fixture.whenStable();
     http.expectOne(`${historyApi}?code=GC2-0046934`).flush({
@@ -117,7 +117,11 @@ describe('AdminCertificateHistoryPage', () => {
       nextCursor: null,
     });
     harness.detectChanges();
-    expect(field.batchControl().value).toBe('02');
+    expect(field.batchControl().value).toBe('2');
+    expect(field.numberControl().value).toBe('4693');
+    expect(harness.routeNativeElement!.querySelector('.certificate-code')?.textContent).toBe(
+      '2-4693',
+    );
     expect(TestBed.inject(Router).url).toBe('/history?code=2-4693');
 
     const page = harness.routeDebugElement!.componentInstance as {
@@ -129,6 +133,26 @@ describe('AdminCertificateHistoryPage', () => {
     expect(TestBed.inject(Router).url).toBe('/history');
     expect(harness.routeNativeElement!.querySelector('.certificate-summary')).toBeNull();
   });
+
+  it.each(['GC2-0046934', '02-004693'])(
+    'normalizes old history URLs containing %s with one API request',
+    async (code) => {
+      await harness.navigateByUrl(`/history?code=${code}`);
+      await harness.fixture.whenStable();
+      http.expectOne(`${historyApi}?code=GC2-0046934`).flush({
+        current: { ...current, code: 'GC2-0046934' },
+        items: [],
+        allowedTransitions: {},
+        nextCursor: null,
+      });
+      expect(TestBed.inject(Router).url).toBe('/history?code=2-4693');
+      const field = harness
+        .routeDebugElement!.query(By.directive(CertificateNumberInputStub))
+        .injector.get(CertificateNumberInputStub);
+      expect(field.batchControl().value).toBe('2');
+      expect(field.numberControl().value).toBe('4693');
+    },
+  );
 
   it('tells the user to correct an invalid code without offering to retry it', async () => {
     await harness.navigateByUrl('/history?code=AB%2F12');

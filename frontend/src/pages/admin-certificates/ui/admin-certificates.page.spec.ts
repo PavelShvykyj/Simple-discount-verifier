@@ -118,12 +118,24 @@ describe('AdminCertificatesPage', () => {
       }),
     );
 
-    setCertificate(page, '02', '004693');
+    setCertificate(page, '2', '4693');
     await vi.advanceTimersByTimeAsync(300);
 
     expect(certificateApi.history).toHaveBeenCalledWith('GC2-0046934');
     expect(getCertificateForm(page).valid).toBe(true);
     expect(getLookup(page)?.isIssuable).toBe(true);
+  });
+
+  it('opens history with the printed code and restores the unpadded draft on return', () => {
+    setCertificate(page, '2', '4693');
+    (page as { openHistory: () => void }).openHistory();
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/certificates/history'], {
+      queryParams: { code: '2-4693' },
+    });
+
+    const returnedPage = TestBed.runInInjectionContext(() => new AdminCertificatesPage());
+    expect(getBatchControl(returnedPage).value).toBe('2');
+    expect(getNumberControl(returnedPage).value).toBe('4693');
   });
 
   it('reports an absent certificate without turning transport errors into 404', async () => {
@@ -147,11 +159,11 @@ describe('AdminCertificatesPage', () => {
         ),
       );
 
-    setCertificate(page, '02', '004693');
+    setCertificate(page, '2', '4693');
     await vi.advanceTimersByTimeAsync(300);
     expect(getCertificateForm(page).hasError('certificateNotFound')).toBe(true);
 
-    getNumberControl(page).setValue('004694');
+    getNumberControl(page).setValue('4694');
     await vi.advanceTimersByTimeAsync(300);
     expect(getCertificateForm(page).hasError('certificateUnavailable')).toBe(true);
     expect(getCertificateForm(page).hasError('certificateNotFound')).toBe(false);
@@ -273,7 +285,7 @@ describe('AdminCertificatesPage', () => {
       }),
     );
 
-    setCertificate(page, '02', '004693');
+    setCertificate(page, '2', '4693');
     getPhoneControl(page).setValue('501234567');
     await vi.advanceTimersByTimeAsync(300);
     submit(page);

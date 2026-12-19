@@ -1,58 +1,44 @@
 <ion-card class="certificate-number-input ion-no-margin">
   <ion-card-content (keydown.enter)="onEnter($event)">
-    <div class="certificate-number-input__heading ion-text-center">
-      <ion-note color="medium">{{ heading() }}</ion-note>
+    <h2 class="certificate-number-input__heading ion-text-center">Код сертифіката</h2>
+
+    <div class="certificate-number-input__number" role="group" aria-label="Код сертифіката">
+      <ion-input
+        class="certificate-number-input__batch"
+        aria-label="Партія"
+        mode="md"
+        inputmode="numeric"
+        type="text"
+        [maxlength]="2"
+        [formControl]="batchControl()"
+        (paste)="pasteNumber($event, batchControl(), 2)"
+      />
+      <span class="certificate-number-input__separator" aria-hidden="true"></span>
+      <ion-input
+        class="certificate-number-input__serial"
+        aria-label="Номер"
+        mode="md"
+        inputmode="numeric"
+        type="text"
+        [maxlength]="6"
+        [formControl]="numberControl()"
+        (paste)="pasteNumber($event, numberControl(), 6)"
+      />
     </div>
 
-    <div class="certificate-number-input__number">
-      <div class="certificate-number-input__row">
-        <ion-input-otp
-          aria-label="Перші дві цифри коду сертифіката"
-          fill="outline"
-          inputmode="numeric"
-          pattern="[0-9]*"
-          size="small"
-          shape="soft"
-          type="text"
-          [length]="2"
-          [class.ion-valid]="batchValid()"
-          [class.ion-invalid]="batchInvalid()"
-          [formControl]="batchControl()"
-        />
+    @if (errorVisible()) {
+      <div class="certificate-number-input__helper ion-margin-top ion-text-center" role="alert">
+        <ion-note color="danger">{{ errorText() }}</ion-note>
       </div>
-      <div class="certificate-number-input__row">
-          <div class="certificate-number-input__field">
-            <ion-input-otp
-              aria-label="Останні шість цифр коду сертифіката"
-              fill="outline"
-              inputmode="numeric"
-              pattern="[0-9]*"
-              size="small"
-              shape="soft"
-              type="text"
-              [length]="6"
-              [class.ion-valid]="numberValid()"
-              [class.ion-invalid]="numberInvalid()"
-              [formControl]="numberControl()"
-            />
-            @if (numberInvalid() && errorText()) {
-              <ion-note color="danger" role="alert" aria-live="polite">
-                {{ errorText() }}
-              </ion-note>
-            }
-          </div>
+    } @else if (helperVisible()) {
+      <div class="certificate-number-input__helper ion-margin-top ion-text-center" aria-live="polite">
+        @if (pending()) {
+          <ion-spinner name="crescent" aria-hidden="true" />
+        }
+        @if (helperText()) {
+          <ion-note [color]="helperColor()">{{ helperText() }}</ion-note>
+        }
       </div>
-    </div>
-
-    @if (helperVisible()) {
-        <div class="certificate-number-input__helper ion-margin-top ion-text-center" aria-live="polite">
-          @if (pending()) {
-            <ion-spinner name="crescent" aria-hidden="true" />
-          }
-          @if (helperText()) {
-            <ion-note [color]="helperColor()">{{ helperText() }}</ion-note>
-          }
-        </div>
     }
 
     @if (submitLabel(); as label) {

@@ -5,7 +5,7 @@ import {
   IonCard,
   IonCardContent,
   IonIcon,
-  IonInputOtp,
+  IonInput,
   IonNote,
   IonSpinner,
   ModalController,
@@ -20,7 +20,7 @@ import { barcodeOutline } from 'ionicons/icons';
     IonCard,
     IonCardContent,
     IonIcon,
-    IonInputOtp,
+    IonInput,
     IonNote,
     IonSpinner,
     ReactiveFormsModule,
@@ -31,7 +31,6 @@ import { barcodeOutline } from 'ionicons/icons';
 export class CertificateNumberInputComponent {
   readonly batchControl = input.required<FormControl<string>>();
   readonly numberControl = input.required<FormControl<string>>();
-  readonly heading = input('Введіть або проскануйте код сертифіката.');
   readonly helperText = input('Введіть або проскануйте код сертифіката.');
   readonly helperColor = input('medium');
   readonly errorText = input('');
@@ -42,27 +41,15 @@ export class CertificateNumberInputComponent {
   readonly submitted = output<void>();
 
   protected readonly helperVisible = computed(
-    () =>
-      !this.numberInvalid() &&
-      (this.pending() ||
-        (this.helperText().length > 0 && this.helperText() !== this.heading())),
+    () => this.pending() || this.helperText().length > 0,
+  );
+  protected readonly errorVisible = computed(
+    () => this.numberInvalid() && this.errorText().length > 0,
   );
 
   private readonly modalController = inject(ModalController);
   private readonly controlRevision = signal(0);
-  protected readonly batchValid = computed(() => {
-    this.controlRevision();
-    return this.batchControl().valid;
-  });
-  protected readonly batchInvalid = computed(() => {
-    this.controlRevision();
-    return this.batchControl().touched && this.batchControl().invalid;
-  });
-  protected readonly numberValid = computed(() => {
-    this.controlRevision();
-    return this.numberControl().valid;
-  });
-  protected readonly numberInvalid = computed(() => {
+  private readonly numberInvalid = computed(() => {
     this.controlRevision();
     return this.numberControl().touched && this.numberControl().invalid;
   });
@@ -70,17 +57,48 @@ export class CertificateNumberInputComponent {
   constructor() {
     addIcons({ barcodeOutline });
     effect((onCleanup) => {
-      const batchSubscription = this.batchControl().events.subscribe(() =>
-        this.controlRevision.update((value) => value + 1),
-      );
-      const numberSubscription = this.numberControl().events.subscribe(() =>
+      const batch = this.batchControl();
+      const number = this.numberControl();
+      const batchChanges = batch.valueChanges.subscribe(() => this.removeLeadingZeros(batch));
+      const numberChanges = number.valueChanges.subscribe(() => this.removeLeadingZeros(number));
+      const numberEvents = number.events.subscribe(() =>
         this.controlRevision.update((value) => value + 1),
       );
       onCleanup(() => {
-        batchSubscription.unsubscribe();
-        numberSubscription.unsubscribe();
+        batchChanges.unsubscribe();
+        numberChanges.unsubscribe();
+        numberEvents.unsubscribe();
       });
     });
+  }
+
+  protected pasteNumber(event: ClipboardEvent, control: FormControl<string>, maxLength: number): void {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) {
+      return;
+    }
+
+    event.preventDefault();
+    const pasted = event.clipboardData?.getData('text').trim();
+    if (!pasted || !/^\d+$/.test(pasted)) {
+      return;
+    }
+
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? start;
+    const value = input.value.slice(0, start) + pasted + input.value.slice(end);
+    if (value.length <= maxLength) {
+      control.markAsDirty();
+      control.setValue(value);
+    }
+  }
+
+  private removeLeadingZeros(control: FormControl<string>): void {
+    const value = control.value.replace(/^0+(?=[0-9])/, '');
+    if (value !== control.value) {
+      // The original change will update the form group with this value.
+      control.setValue(value, { onlySelf: true, emitEvent: false });
+    }
   }
 
   protected async openCertificateScanner(): Promise<void> {
@@ -117,5 +135,4 @@ export class CertificateNumberInputComponent {
     event.preventDefault();
     this.submitted.emit();
   }
-
 }

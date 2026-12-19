@@ -9,8 +9,6 @@ import { parseCertificateCode } from '../model/certificate-code';
 export class CertificateVisibleCodePipe implements PipeTransform {
   transform(code: string): string {
     const parts = parseCertificateCode(code);
-    return parts === null
-      ? code
-      : `${parts.batch.padStart(2, '0')} • ${Number(parts.number)}`;
+    return parts === null ? code : `${parts.batch}-${parts.number}`;
   }
 }

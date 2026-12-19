@@ -51,7 +51,7 @@ import { CertificateVisibleCodePipe } from '../../../entities/certificate/utils/
 import {
   createCertificateCode,
   createVisibleCertificateCode,
-  parseCertificateCode,
+  parseScannableCertificateCode,
   parseVisibleCertificateCode,
 } from '../../../entities/certificate/model/certificate-code';
 import {
@@ -160,11 +160,11 @@ export class AdminCertificateHistoryPage {
   protected readonly prefilledCode = signal('');
   protected readonly historyBatchControl = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.pattern(/^\d{2}$/)],
+    validators: [Validators.required, Validators.pattern(/^\d{1,2}$/), Validators.min(1)],
   });
   protected readonly historyNumberControl = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.pattern(/^\d{6}$/), Validators.min(1000)],
+    validators: [Validators.required, Validators.pattern(/^\d{4,6}$/), Validators.min(1000)],
   });
   private readonly historyBatchEvent = toSignal(
     this.historyBatchControl.events.pipe(takeUntilDestroyed(this.destroyRef)),
@@ -284,18 +284,17 @@ export class AdminCertificateHistoryPage {
       )
       .subscribe((code) => {
         this.prefilledCode.set(code);
-        const parts = parseVisibleCertificateCode(code) ?? parseCertificateCode(code);
-        this.historyBatchControl.setValue(parts?.batch.padStart(2, '0') ?? '', {
-          emitEvent: false,
-        });
-        this.historyNumberControl.setValue(parts?.number.padStart(6, '0') ?? '', {
-          emitEvent: false,
-        });
+        const parts = parseVisibleCertificateCode(code) ?? parseScannableCertificateCode(code);
+        const visibleCode = parts && createVisibleCertificateCode(parts.batch, parts.number);
+        if (visibleCode !== null && visibleCode !== code) {
+          this.setSearchCode(visibleCode);
+          return;
+        }
 
-        if (parts !== null) {
-          this.loadHistory(parts.code);
-        } else if (code) {
-          this.loadHistory(code);
+        this.historyBatchControl.setValue(parts?.batch ?? '');
+        this.historyNumberControl.setValue(parts?.number ?? '');
+        if (code) {
+          this.loadHistory(parts?.code ?? code);
         } else {
           this.resetHistory();
           this.dataSource.reset();

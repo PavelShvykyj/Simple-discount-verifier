@@ -39,33 +39,19 @@ export function parseCertificateCode(code: string): CertificateCodeParts | null 
 
   return {
     batch,
-    number: paddedNumber,
+    number: String(Number(paddedNumber)),
     code,
   };
 }
 
 export function parseScannableCertificateCode(code: string): CertificateCodeParts | null {
   const parts = parseCertificateCode(code);
-  if (
-    parts === null ||
-    parts.batch.length > 2
-  ) {
-    return null;
-  }
-
-  const batch = parts.batch.padStart(2, '0');
-  const number = parts.number.padStart(6, '0');
-
-  return createCertificateCode(batch, number) === code
-    ? { ...parts, batch, number }
+  return parts !== null && createCertificateCode(parts.batch, parts.number) === code
+    ? parts
     : null;
 }
 
 export function createVisibleCertificateCode(batchText: string, numberText: string): string | null {
-  if (!/^\d{2}$/.test(batchText) || !/^\d{4,6}$/.test(numberText)) {
-    return null;
-  }
-
   return createCertificateCode(batchText, numberText) === null
     ? null
     : `${Number(batchText)}-${Number(numberText)}`;
@@ -81,7 +67,7 @@ export function parseVisibleCertificateCode(code: string): CertificateCodeParts 
   const fullCode = createCertificateCode(batch, number);
   return fullCode === null
     ? null
-    : { batch: batch.padStart(2, '0'), number: number.padStart(6, '0'), code: fullCode };
+    : { batch: String(Number(batch)), number: String(Number(number)), code: fullCode };
 }
 
 function calculateLuhnCheckDigit(digits: string): number {

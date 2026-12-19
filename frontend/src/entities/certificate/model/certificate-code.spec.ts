@@ -8,7 +8,13 @@ import {
 
 describe('certificate code', () => {
   it('creates the documented code from batch and visible number', () => {
+    expect(createCertificateCode('2', '4693')).toBe('GC2-0046934');
     expect(createCertificateCode('02', '004693')).toBe('GC2-0046934');
+  });
+
+  it.each(['1000', '12345', '999999'])('round-trips the visible number %s', (number) => {
+    const code = createCertificateCode('99', number);
+    expect(parseScannableCertificateCode(code!)).toEqual({ batch: '99', number, code });
   });
 
   it.each([
@@ -24,31 +30,32 @@ describe('certificate code', () => {
   it('parses a valid full code and rejects a wrong check digit', () => {
     expect(parseCertificateCode('GC2-0046934')).toEqual({
       batch: '2',
-      number: '004693',
+      number: '4693',
       code: 'GC2-0046934',
     });
     expect(parseCertificateCode('GC2-0046935')).toBeNull();
   });
 
-  it('pads the batch for the OTP controls while rejecting unsupported six-digit numbers', () => {
+  it('returns the same unpadded input values as the printed label when scanning', () => {
     expect(parseScannableCertificateCode('GC2-0046934')).toEqual({
-      batch: '02',
-      number: '004693',
+      batch: '2',
+      number: '4693',
       code: 'GC2-0046934',
     });
 
     expect(parseScannableCertificateCode('GC2-1234562')).toEqual({
-      batch: '02',
+      batch: '2',
       number: '123456',
       code: 'GC2-1234562',
     });
   });
 
   it('uses the visible code for navigation while preserving the full API code', () => {
+    expect(createVisibleCertificateCode('2', '4693')).toBe('2-4693');
     expect(createVisibleCertificateCode('02', '004693')).toBe('2-4693');
-    expect(parseVisibleCertificateCode('02-4693')).toEqual({
-      batch: '02',
-      number: '004693',
+    expect(parseVisibleCertificateCode('02-004693')).toEqual({
+      batch: '2',
+      number: '4693',
       code: 'GC2-0046934',
     });
   });

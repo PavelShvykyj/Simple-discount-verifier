@@ -7,41 +7,53 @@
   box-shadow: none;
 }
 
+.certificate-number-input__heading {
+  font-weight: 600;
+}
+
 .certificate-number-input__number {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  width: fit-content;
-  max-width: 100%;
-  margin: 12px auto 0;
+  gap: 10px;
+  margin-top: 12px;
 
-  ion-input-otp {
-    flex: 0 0 auto;
+  ion-input {
+    --highlight-height: 0;
+    --padding-start: 4px;
+    --padding-end: 4px;
+    border: 1px solid var(--ion-color-step-300, var(--ion-background-color-step-300, #b3b3b3));
+    flex: 0 1 auto;
+    min-height: 48px;
+    font-size: 1.25rem;
+    text-align: center;
+
+    &:focus-within {
+      border-color: var(--highlight-color);
+      outline: 1px solid var(--highlight-color);
+    }
+
+    &.ion-touched.ion-invalid {
+      border-color: var(--highlight-color-invalid);
+    }
   }
 }
 
-.certificate-number-input__row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+.certificate-number-input__batch {
+  width: 48px;
+  border-radius: 12px 0 0 12px;
 }
 
-.certificate-number-input__row:first-child ion-input-otp {
-  --padding-bottom: 0;
+.certificate-number-input__serial {
+  width: 104px;
+  border-radius: 0 12px 12px 0;
 }
 
-.certificate-number-input__row:last-child ion-input-otp {
-  --padding-top: 0;
-  --padding-bottom: 0;
-}
-
-.certificate-number-input__field {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.certificate-number-input__separator {
+  flex: 0 0 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ion-color-medium);
 }
 
 .certificate-number-input__helper {
@@ -54,12 +66,6 @@
   ion-spinner {
     width: 18px;
     height: 18px;
-  }
-
-  .certificate-number-input__heading {
-    display: flex;
-    justify-content: center;
-    width: 100%;
   }
 }
 
