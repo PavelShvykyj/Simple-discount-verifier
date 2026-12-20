@@ -110,7 +110,7 @@ describe('AdminCertificateHistoryPage', () => {
     field.numberControl().setValue('4693');
     field.submitted.emit();
     await harness.fixture.whenStable();
-    http.expectOne(`${historyApi}?code=GC2-0046934`).flush({
+    http.expectOne(`${historyApi}?certificateCode=GC2-0046934`).flush({
       current: { ...current, code: 'GC2-0046934' },
       items: [],
       allowedTransitions: {},
@@ -139,7 +139,7 @@ describe('AdminCertificateHistoryPage', () => {
     async (code) => {
       await harness.navigateByUrl(`/history?code=${code}`);
       await harness.fixture.whenStable();
-      http.expectOne(`${historyApi}?code=GC2-0046934`).flush({
+      http.expectOne(`${historyApi}?certificateCode=GC2-0046934`).flush({
         current: { ...current, code: 'GC2-0046934' },
         items: [],
         allowedTransitions: {},
@@ -157,7 +157,7 @@ describe('AdminCertificateHistoryPage', () => {
   it('tells the user to correct an invalid code without offering to retry it', async () => {
     await harness.navigateByUrl('/history?code=AB%2F12');
     http
-      .expectOne((request) => request.url === historyApi && request.params.get('code') === 'AB/12')
+      .expectOne((request) => request.url === historyApi && request.params.get('certificateCode') === 'AB/12')
       .flush({ error: { code: 'invalid_request' } }, { status: 400, statusText: 'Bad Request' });
     harness.detectChanges();
 
@@ -175,7 +175,7 @@ describe('AdminCertificateHistoryPage', () => {
     button.click();
     await harness.fixture.whenStable();
     const older = { ...current, state: 'AtBranch', stateVersion: '9999999999999999999' } as const;
-    http.expectOne(`${historyApi}?code=000123&cursor=next`).flush({
+    http.expectOne(`${historyApi}?certificateCode=000123&cursor=next`).flush({
       current: { ...current, state: 'WithWaiter', stateVersion: '9999999999999999997' },
       items: [older],
       allowedTransitions: {},
@@ -201,7 +201,7 @@ describe('AdminCertificateHistoryPage', () => {
     firstPage();
     paginationButton().click();
     http
-      .expectOne(`${historyApi}?code=000123&cursor=next`)
+      .expectOne(`${historyApi}?certificateCode=000123&cursor=next`)
       .flush({ error: { code: 'invalid_cursor' } }, { status: 400, statusText: 'Bad Request' });
     harness.detectChanges();
 
@@ -217,7 +217,7 @@ describe('AdminCertificateHistoryPage', () => {
       branchName: 'Позняки',
       branchCode: 'F03',
     };
-    http.expectOne(`${historyApi}?code=000123`).flush({
+    http.expectOne(`${historyApi}?certificateCode=000123`).flush({
       current: newer,
       items: [newer],
       allowedTransitions: {},
@@ -233,7 +233,7 @@ describe('AdminCertificateHistoryPage', () => {
   });
 
   function firstPage(): void {
-    http.expectOne(`${historyApi}?code=000123`).flush({
+    http.expectOne(`${historyApi}?certificateCode=000123`).flush({
       current,
       items: [current],
       allowedTransitions: {},

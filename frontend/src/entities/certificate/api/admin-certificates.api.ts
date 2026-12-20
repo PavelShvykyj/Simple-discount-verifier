@@ -12,7 +12,7 @@ export class AdminCertificatesApi {
   private readonly http = inject(HttpClient);
 
   history(code: string, cursor: string | null = null) {
-    let params = new HttpParams().set('code', code);
+    let params = new HttpParams().set('certificateCode', code);
 
     if (cursor !== null) {
       params = params.set('cursor', cursor);
