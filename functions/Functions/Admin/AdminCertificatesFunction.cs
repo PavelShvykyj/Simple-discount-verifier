@@ -123,9 +123,9 @@ public sealed class AdminCertificatesFunction(
         CancellationToken cancellationToken)
     {
         var query = QueryHelpers.ParseQuery(request.Url.Query);
-        if (!query.TryGetValue("code", out var codes) || codes.Count != 1 || !CertificateCode.IsValid(codes[0]))
+        if (!query.TryGetValue("certificateCode", out var codes) || codes.Count != 1 || !CertificateCode.IsValid(codes[0]))
         {
-            return await WriteInvalidRequestAsync(request, "A valid code is required.", cancellationToken);
+            return await WriteInvalidRequestAsync(request, "A valid certificateCode is required.", cancellationToken);
         }
 
         var code = codes[0]!;

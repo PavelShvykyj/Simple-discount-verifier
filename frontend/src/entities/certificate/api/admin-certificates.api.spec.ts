@@ -13,11 +13,11 @@ describe('AdminCertificatesApi', () => {
     const http = TestBed.inject(HttpTestingController);
 
     api.history('00Ab +%20').subscribe();
-    http.expectOne('/api/backoffice/certificates/history?code=00Ab%20%2B%2520').flush({});
+    http.expectOne('/api/backoffice/certificates/history?certificateCode=00Ab%20%2B%2520').flush({});
 
     api.history('00Ab +%20', 'next+%20').subscribe();
     http
-      .expectOne('/api/backoffice/certificates/history?code=00Ab%20%2B%2520&cursor=next%2B%2520')
+      .expectOne('/api/backoffice/certificates/history?certificateCode=00Ab%20%2B%2520&cursor=next%2B%2520')
       .flush({});
     http.verify();
   });

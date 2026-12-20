@@ -122,7 +122,7 @@ stateDiagram-v2
 | `cursor` | Непрозрачная непустая строка, которую клиент возвращает без изменений. На первой странице поле опускается. |
 | Имена, номера и коды реквизитов | Непустые строки. Коды филиала и официанта, номер чека и телефон сохраняются в строковом виде. |
 
-В веб-истории Angular передаёт `code` через `HttpParams`. Например, для кода `00Ab+%20` query содержит `code=00Ab%2B%2520`, а обработчик получает исходное значение после разбора query. В JSON тот же код передаётся как `"00Ab+%20"`. [Angular HttpParams](https://angular.dev/api/common/http/HttpParams) · [Ограничения ключей Azure Tables](https://learn.microsoft.com/en-us/rest/api/storageservices/understanding-the-table-service-data-model#characters-disallowed-in-key-fields)
+В запросе веб-истории Angular передаёт код через `HttpParams` в параметре `certificateCode`. Например, для кода `00Ab+%20` query содержит `certificateCode=00Ab%2B%2520`, а обработчик получает исходное значение после разбора query. В JSON тот же код передаётся как `"00Ab+%20"`. [Angular HttpParams](https://angular.dev/api/common/http/HttpParams) · [Ограничения ключей Azure Tables](https://learn.microsoft.com/en-us/rest/api/storageservices/understanding-the-table-service-data-model#characters-disallowed-in-key-fields)
 
 ### Запись состояния
 
@@ -143,9 +143,9 @@ stateDiagram-v2
 
 ### Веб-история по коду
 
-`GET /api/backoffice/certificates/history?code=000123&atUtc=2026-12-01T12%3A00%3A00Z`
+`GET /api/backoffice/certificates/history?certificateCode=000123&atUtc=2026-12-01T12%3A00%3A00Z`
 
-У GET нет JSON-тела. `code` обязателен, `atUtc` и `cursor` опциональны. `atUtc` добавляет состояние на заданный момент к ответу, а страницы содержат доступную историю сертификата, начиная с новейших записей.
+У GET нет JSON-тела. Параметр `certificateCode` обязателен, `atUtc` и `cursor` опциональны. Azure Functions использует `code` как параметр ключа доступа к функции. [Ключи доступа Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/function-keys-how-to#use-access-keys) `atUtc` добавляет состояние на заданный момент к ответу, а страницы содержат доступную историю сертификата, начиная с новейших записей.
 
 Ответ `200 OK`. `current` — обязательная запись текущего состояния, `items` — обязательный массив, `nextCursor` — обязательная строка или `null`. `stateAtUtc` присутствует только при запросе с `atUtc` и равен `null`, если подходящей строки в таблице нет. Если часть истории удалена, формат ответа остаётся тем же. В примере все доступные строки поместились на одной странице.
 
