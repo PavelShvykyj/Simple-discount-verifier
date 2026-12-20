@@ -1,14 +1,15 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>Видача сертифіката</ion-title>
+    <ion-title class="certificate-issuance__title">Видача сертифіката</ion-title>
     <ion-buttons slot="end">
       <ion-button
+        class="certificate-issuance__history-button"
         fill="clear"
         aria-label="Відкрити історію сертифіката"
         (click)="openHistory()"
       >
         <ion-icon slot="start" name="search-outline" aria-hidden="true" />
-        Історія
+        <span class="certificate-issuance__history-label">Історія</span>
       </ion-button>
       <app-theme-mode-selector />
     </ion-buttons>
@@ -103,8 +104,10 @@
                     class="ion-margin-top"
                     aria-label="Код підтвердження телефону"
                     fill="outline"
+                    inputmode="numeric"
+                    pattern="[0-9]+"
                     shape="soft"
-                    type="number"
+                    type="text"
                     required
                     [length]="2"
                     [attr.aria-invalid]="isActivationCodeMismatch()"

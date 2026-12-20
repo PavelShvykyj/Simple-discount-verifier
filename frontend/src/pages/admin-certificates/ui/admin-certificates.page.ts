@@ -609,6 +609,7 @@ export class AdminCertificatesPage {
       prefilledAnswers[field.code] = value;
     }
     this.profilePrefilledAnswers = prefilledAnswers;
+    this.issuanceForm.updateValueAndValidity();
   }
 
   private clearProfilePrefilledAnswers(): void {

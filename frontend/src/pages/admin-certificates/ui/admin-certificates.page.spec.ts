@@ -169,7 +169,15 @@ describe('AdminCertificatesPage', () => {
     expect(getCertificateForm(page).hasError('certificateNotFound')).toBe(false);
   });
 
-  it('prefills answers from a found profile and does not require SMS for that phone', async () => {
+  it('enables issuance after prefill without edits or SMS', async () => {
+    certificateApi.history.mockReturnValue(
+      of({
+        current: availableCertificate,
+        items: [availableCertificate],
+        nextCursor: null,
+        allowedTransitions: { AtBranch: ['WithCustomer'] },
+      }),
+    );
     customerApi.getByPhone.mockReturnValue(
       of({
         phone: '+380501234567',
@@ -184,13 +192,18 @@ describe('AdminCertificatesPage', () => {
       }),
     );
 
+    setCertificate(page, '2', '4693');
+    await vi.advanceTimersByTimeAsync(300);
     getPhoneControl(page).setValue('501234567');
+    const canSubmit = (page as { canSubmit: () => boolean }).canSubmit;
+    expect(canSubmit()).toBe(false);
     await vi.advanceTimersByTimeAsync(300);
 
     expect(customerApi.getByPhone).toHaveBeenCalledWith('+380501234567');
     expect(getAnswerControl(page, 'fullName').value).toBe('Олена Коваленко');
     expect(getProfileLookupStatus(page)).toBe('found');
     expect(canSendActivationCode(page)).toBe(false);
+    expect(canSubmit()).toBe(true);
   });
 
   it('does not overwrite answers entered while the profile lookup is pending', async () => {

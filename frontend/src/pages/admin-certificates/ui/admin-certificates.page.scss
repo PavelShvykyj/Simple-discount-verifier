@@ -27,7 +27,8 @@
 }
 
 .history-entry__header {
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
 }
 
 .history-entry__header ion-note {
@@ -55,6 +56,26 @@ ion-item:focus-visible {
 
 .certificate-issuance {
   --background: var(--app-page-background);
+}
+
+.certificate-issuance__history-button {
+  --color: var(--app-header-contrast);
+}
+
+@media (max-width: 400px) {
+  .certificate-issuance__title.ios {
+    position: static;
+    padding-inline: 16px 8px;
+    text-align: start;
+  }
+
+  .certificate-issuance__history-label {
+    display: none;
+  }
+
+  .certificate-issuance__history-button ion-icon {
+    margin-inline: 0;
+  }
 }
 
 .certificate-issuance__card {
