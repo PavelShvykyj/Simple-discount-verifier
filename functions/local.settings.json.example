@@ -9,6 +9,8 @@
     "CustomerProfilesTableName": "CustomerProfiles",
     "DiscountRuntimeTableName": "DiscountRuntime",
     "AuditEventsTableName": "AuditEvents",
+    "CertificateHistoryTableName": "CertificateHistory",
+    "CertificateAllowedTransitions": "{\"AtBranch\":[\"WithCustomer\"],\"WithCustomer\":[\"WithWaiter\"],\"WithWaiter\":[\"AtBranch\"]}",
     "PosMainClientId": "main-pos-system",
     "PosMainClientHmacSecret": "replace-local-pos-hmac-secret",
     "PosRequestFreshnessToleranceSeconds": "300",
@@ -30,6 +32,7 @@
     "TurnstileExpectedHostname": "localhost",
     "DiscountRuntimeRetentionHours": "24",
     "AuditEventsRetentionDays": "30",
+    "CertificateHistoryRetentionDays": "30",
     "CleanupAutomationKey": "replace-local-cleanup-automation-key"
   }
 }

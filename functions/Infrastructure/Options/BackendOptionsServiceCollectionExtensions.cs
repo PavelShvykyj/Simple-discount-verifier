@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SimpleDiscountVerifier.Api.Application.Certificates;
 
 namespace SimpleDiscountVerifier.Api.Infrastructure.Options;
 
@@ -16,7 +17,10 @@ public static class BackendOptionsServiceCollectionExtensions
             options.CustomerProfilesTableName = GetValue(configuration, "CustomerProfilesTableName");
             options.DiscountRuntimeTableName = GetValue(configuration, "DiscountRuntimeTableName");
             options.AuditEventsTableName = GetValue(configuration, "AuditEventsTableName");
+            options.CertificateHistoryTableName = GetValue(configuration, "CertificateHistoryTableName");
         });
+
+        services.AddSingleton(CertificateTransitionPolicy.Parse(GetValue(configuration, "CertificateAllowedTransitions")));
 
         services.Configure<PosOptions>(options =>
         {
@@ -47,8 +51,9 @@ public static class BackendOptionsServiceCollectionExtensions
         services.Configure<RuntimeOptions>(options =>
         {
             options.BarcodeTtlSeconds = GetInt(configuration, "BarcodeTtlSeconds");
-            options.DiscountRuntimeRetentionHours = GetInt(configuration, "DiscountRuntimeRetentionHours");
-            options.AuditEventsRetentionDays = GetInt(configuration, "AuditEventsRetentionDays");
+            options.DiscountRuntimeRetentionHours = GetValue(configuration, "DiscountRuntimeRetentionHours");
+            options.AuditEventsRetentionDays = GetValue(configuration, "AuditEventsRetentionDays");
+            options.CertificateHistoryRetentionDays = GetValue(configuration, "CertificateHistoryRetentionDays");
             options.CleanupAutomationKey = GetValue(configuration, "CleanupAutomationKey");
         });
 

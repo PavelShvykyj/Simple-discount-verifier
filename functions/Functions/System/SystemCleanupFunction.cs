@@ -6,6 +6,7 @@ using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Options;
 using SimpleDiscountVerifier.Api.Application.Common;
 using SimpleDiscountVerifier.Api.Application.System;
+using SimpleDiscountVerifier.Api.Contracts.Common;
 using SimpleDiscountVerifier.Api.Contracts.System;
 using SimpleDiscountVerifier.Api.Functions.Http;
 using SimpleDiscountVerifier.Api.Infrastructure.Options;
@@ -38,9 +39,22 @@ public sealed class SystemCleanupFunction
     }
 
     [Function(nameof(RunMaintenanceCleanup))]
-    public async Task<HttpResponseData> RunMaintenanceCleanup(
+    public Task<HttpResponseData> RunMaintenanceCleanup(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "system/maintenance/cleanup")]
         HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        RunAutomationCleanupAsync(request, scheduled: false, cancellationToken);
+
+    [Function(nameof(RunScheduledCleanup))]
+    public Task<HttpResponseData> RunScheduledCleanup(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "system/cleanup")]
+        HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        RunAutomationCleanupAsync(request, scheduled: true, cancellationToken);
+
+    private async Task<HttpResponseData> RunAutomationCleanupAsync(
+        HttpRequestData request,
+        bool scheduled,
         CancellationToken cancellationToken)
     {
         if (!IsValidCleanupKey(GetHeader(request, CleanupKeyHeaderName)))
@@ -49,6 +63,13 @@ public sealed class SystemCleanupFunction
                 request,
                 SystemCleanupService.Unauthorized(),
                 cancellationToken);
+        }
+
+        if (scheduled)
+        {
+            var scheduledResult = await _cleanupService.RunScheduledAsync(cancellationToken);
+            var status = scheduledResult.IsSuccess ? HttpStatusCode.OK : HttpStatusCode.InternalServerError;
+            return await HttpResponseWriter.WriteJsonAsync(request, status, ToResponse(scheduledResult), cancellationToken);
         }
 
         var result = await _cleanupService.RunAsync(cancellationToken);
@@ -102,6 +123,25 @@ public sealed class SystemCleanupFunction
             result.Deleted,
             result.Skipped,
             result.Failed);
+
+    private static ScheduledCleanupResponse ToResponse(ScheduledCleanupResult result) =>
+        new(
+            result.RanAt,
+            ToStepResponse(result.DiscountRuntime, ToResponse),
+            ToStepResponse(result.AuditEvents, ToResponse),
+            ToStepResponse(result.CertificateHistory, certificates => new CertificateHistoryCleanupResponse(
+                certificates.CutoffUtc,
+                certificates.Results.Select(item => new CertificateCleanupItemResponse(
+                    item.Code, item.IsSuccess ? "ok" : "failed")).ToArray())));
+
+    private static CleanupStepResponse<TResponse> ToStepResponse<TResult, TResponse>(
+        CleanupStepResult<TResult> step,
+        Func<TResult, TResponse> map)
+        where TResult : class
+        where TResponse : class =>
+        new(
+            step.Result is null ? null : map(step.Result),
+            step.Error is null ? null : new ApiError(step.Error.Code, step.Error.Message));
 
     private static string? GetHeader(HttpRequestData request, string headerName)
     {

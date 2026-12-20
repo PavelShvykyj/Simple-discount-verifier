@@ -51,6 +51,13 @@ internal static class TableStorageMapper
             : null;
     }
 
+    public static long GetRequiredInt64(TableEntity entity, string propertyName)
+    {
+        return entity.TryGetValue(propertyName, out var value) && value is long number
+            ? number
+            : throw new InvalidOperationException($"Table entity property '{propertyName}' is required.");
+    }
+
     public static void AddIfNotNull(TableEntity entity, string propertyName, object? value)
     {
         if (value is not null)

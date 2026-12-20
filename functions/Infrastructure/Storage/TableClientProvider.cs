@@ -30,6 +30,9 @@ public sealed class TableClientProvider
     public TableClient CreateAuditEventsClient() =>
         CreateClient(_options.AuditEventsTableName, "AuditEventsTableName");
 
+    public TableClient CreateCertificateHistoryClient() =>
+        CreateClient(_options.CertificateHistoryTableName, "CertificateHistoryTableName");
+
     private TableClient CreateClient(string tableName, string settingName)
     {
         if (string.IsNullOrWhiteSpace(tableName))

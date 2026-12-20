@@ -1,0 +1,71 @@
+:host {
+  display: block;
+}
+
+.certificate-number-input {
+  border: 1px solid var(--app-border);
+  box-shadow: none;
+}
+
+.certificate-number-input__heading {
+  font-weight: 600;
+}
+
+.certificate-number-input__number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+
+  ion-input {
+    --highlight-height: 0;
+    --padding-start: 4px;
+    --padding-end: 4px;
+    border: 1px solid var(--ion-color-step-300, var(--ion-background-color-step-300, #b3b3b3));
+    flex: 0 1 auto;
+    min-height: 48px;
+    font-size: 1.25rem;
+    text-align: center;
+
+    &:focus-within {
+      border-color: var(--highlight-color);
+      outline: 1px solid var(--highlight-color);
+    }
+
+    &.ion-touched.ion-invalid {
+      border-color: var(--highlight-color-invalid);
+    }
+  }
+}
+
+.certificate-number-input__batch {
+  width: 48px;
+  border-radius: 12px 0 0 12px;
+}
+
+.certificate-number-input__serial {
+  width: 104px;
+  border-radius: 0 12px 12px 0;
+}
+
+.certificate-number-input__separator {
+  flex: 0 0 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ion-color-medium);
+}
+
+.certificate-number-input__helper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 20px;
+
+  ion-spinner {
+    width: 18px;
+    height: 18px;
+  }
+}
+

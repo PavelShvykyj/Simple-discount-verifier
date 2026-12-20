@@ -19,20 +19,32 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'customer-create',
+        redirectTo: 'customers',
       },
       {
         path: 'customer-create',
-        loadComponent: () =>
-          import('../features/customer-profile-form/ui/customer-profile-form.component').then(
-            (m) => m.CustomerProfileFormComponent,
-          ),
+        pathMatch: 'full',
+        redirectTo: 'customers',
       },
       {
         path: 'customers',
         loadChildren: () =>
           import('../pages/admin-customers/admin-customers.routes').then(
             (m) => m.ADMIN_CUSTOMERS_ROUTES,
+          ),
+      },
+      {
+        path: 'certificates',
+        loadComponent: () =>
+          import('../pages/admin-certificates/ui/admin-certificates.page').then(
+            (m) => m.AdminCertificatesPage,
+          ),
+      },
+      {
+        path: 'certificates/history',
+        loadComponent: () =>
+          import('../pages/admin-certificates/ui/admin-certificate-history.page').then(
+            (m) => m.AdminCertificateHistoryPage,
           ),
       },
       {

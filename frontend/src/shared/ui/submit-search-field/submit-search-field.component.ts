@@ -1,4 +1,13 @@
-import { Component, DestroyRef, computed, effect, inject, input, output } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
@@ -34,10 +43,12 @@ export interface SubmitSearchFieldValidator {
 export class SubmitSearchFieldComponent {
   readonly label = input.required<string>();
   readonly placeholder = input('');
+  readonly initialValue = input('');
   readonly inputType = input<SubmitSearchFieldInputType>('search');
   readonly inputMode = input<string | null>(null);
   readonly autocomplete = input<string | null>(null);
   readonly enterKeyHint = input('search');
+  readonly submitOnBlur = input(true);
   readonly validators = input<readonly SubmitSearchFieldValidator[]>([]);
   readonly busy = input(false);
   readonly disabled = input(false);
@@ -47,6 +58,7 @@ export class SubmitSearchFieldComponent {
   readonly cleared = output<void>();
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly searchbar = viewChild(IonSearchbar);
   private lastSubmittedValue: string | null = null;
   private lastControlValue = '';
   private skipNextTouchedSubmit = false;
@@ -57,6 +69,7 @@ export class SubmitSearchFieldComponent {
   protected readonly controlEvent = toSignal(
     this.control.events.pipe(takeUntilDestroyed(this.destroyRef)),
   );
+  protected readonly showDisabledColor = computed(() => this.disabled() || this.busy());
   protected readonly errorText = computed(() => {
     this.controlEvent();
 
@@ -80,6 +93,23 @@ export class SubmitSearchFieldComponent {
 
   constructor() {
     effect(() => {
+      const label = this.label();
+      void this.searchbar()
+        ?.getInputElement()
+        .then((input) => {
+          input.setAttribute('aria-label', label);
+        });
+    });
+
+    effect(() => {
+      const value = this.initialValue();
+      this.control.reset(value, { emitEvent: false });
+      this.lastSubmittedValue = null;
+      this.lastControlValue = value;
+      this.skipNextTouchedSubmit = false;
+    });
+
+    effect(() => {
       this.control.setValidators(this.validators().map((item) => item.validator));
       this.control.updateValueAndValidity({ emitEvent: false });
     });
@@ -95,9 +125,7 @@ export class SubmitSearchFieldComponent {
       }
     });
 
-    effect(() => {
-      const event = this.controlEvent();
-
+    this.control.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
       if (event instanceof ValueChangeEvent) {
         this.handleValueChange(event.value);
         return;
@@ -112,7 +140,9 @@ export class SubmitSearchFieldComponent {
         return;
       }
 
-      this.submitTouchedValue();
+      if (this.submitOnBlur()) {
+        this.submitTouchedValue();
+      }
     });
   }
 
@@ -169,12 +199,16 @@ export class SubmitSearchFieldComponent {
   }
 
   private handleValueChange(value: string): void {
+    if (value === this.lastControlValue) {
+      return;
+    }
+
     this.skipNextTouchedSubmit = false;
 
     const normalizedValue = value.trim();
-    const previousValue = this.lastControlValue;
+    const previousValue = this.lastControlValue.trim();
 
-    this.lastControlValue = normalizedValue;
+    this.lastControlValue = value;
 
     if (normalizedValue.length === 0 && previousValue.length > 0) {
       this.emitCleared();

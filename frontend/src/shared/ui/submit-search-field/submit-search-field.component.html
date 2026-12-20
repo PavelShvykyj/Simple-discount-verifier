@@ -5,9 +5,8 @@
     [attr.inputmode]="inputMode()"
     [attr.autocomplete]="autocomplete()"
     [attr.enterkeyhint]="enterKeyHint()"
-    [attr.aria-label]="label()"
     [placeholder]="placeholder()"
-    [appDisabledButtonColor]="disabled() || busy()"
+    [appDisabledButtonColor]="showDisabledColor()"
     show-clear-button="always"
   ></ion-searchbar>
 

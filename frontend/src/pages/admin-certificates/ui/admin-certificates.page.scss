@@ -1,0 +1,101 @@
+.admin-page {
+  --background: var(--app-page-background);
+}
+
+.empty-state {
+  min-height: 40vh;
+}
+
+.empty-state ion-icon {
+  font-size: 3.5rem;
+}
+
+.certificate-code {
+  overflow-wrap: anywhere;
+}
+
+.certificate-summary {
+  --background: var(--app-surface-strong);
+  --border-color: var(--app-border);
+  --border-width: 1px;
+  --border-radius: 8px;
+  --ion-margin: 12px;
+}
+
+.certificate-summary strong {
+  color: var(--ion-text-color);
+}
+
+.history-entry__header {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.history-entry__header ion-note {
+  --color: var(--app-text-muted);
+  font-size: 0.75rem;
+}
+
+.history-entry__details {
+  overflow-wrap: anywhere;
+}
+
+ion-item:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: -2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.certificate-issuance {
+  --background: var(--app-page-background);
+}
+
+.certificate-issuance__history-button {
+  --color: var(--app-header-contrast);
+}
+
+@media (max-width: 400px) {
+  .certificate-issuance__title.ios {
+    position: static;
+    padding-inline: 16px 8px;
+    text-align: start;
+  }
+
+  .certificate-issuance__history-label {
+    display: none;
+  }
+
+  .certificate-issuance__history-button ion-icon {
+    margin-inline: 0;
+  }
+}
+
+.certificate-issuance__card {
+  border: 1px solid var(--app-border);
+  box-shadow: none;
+}
+
+.certificate-issuance__helper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 20px;
+
+  ion-spinner {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.certificate-issuance__card ion-button {
+  margin-bottom: 0;
+}

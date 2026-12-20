@@ -1,3 +1,14 @@
 :host {
   display: block;
 }
+
+:host-context(.ion-palette-dark) ion-tab-button {
+  --color-selected: var(--app-header-contrast);
+}
+
+@media (max-width: 400px) {
+  ion-tab-button {
+    --padding-start: 4px;
+    --padding-end: 4px;
+  }
+}

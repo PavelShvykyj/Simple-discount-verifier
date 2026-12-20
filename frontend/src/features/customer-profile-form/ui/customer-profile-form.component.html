@@ -2,6 +2,17 @@
   <ion-toolbar>
     <ion-title>{{ title() }}</ion-title>
     <ion-buttons slot="end">
+      @if (!isModalPresentation()) {
+        <ion-button
+          fill="clear"
+          aria-label="Відкрити список анкет"
+          routerLink="/admin/customers/list"
+          (click)="saveDraftForNavigation()"
+        >
+          <ion-icon slot="start" name="search-outline" aria-hidden="true" />
+          Анкети
+        </ion-button>
+      }
       <app-theme-mode-selector />
       @if (isModalPresentation()) {
         <ion-button fill="clear" aria-label="Закрити" (click)="close()">

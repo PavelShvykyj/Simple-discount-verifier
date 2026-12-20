@@ -77,16 +77,21 @@ describe('AdminShellComponent', () => {
     vi.doUnmock('@ionic/angular/standalone');
   });
 
-  it('shows create profile as the first admin tab', () => {
+  it('shows the admin tabs in order with links to their routes', () => {
     const tabButtons = Array.from(
       fixture.nativeElement.querySelectorAll('ion-tab-button'),
     ) as HTMLElement[];
 
-    expect(tabButtons).toHaveLength(3);
-    expect(tabButtons[0].getAttribute('tab')).toBe('customer-create');
-    expect(tabButtons[0].getAttribute('href')).toBe('/admin/customer-create');
-    expect(tabButtons[0].textContent).toContain('Створити анкету');
-    expect(tabButtons[1].getAttribute('tab')).toBe('customers');
-    expect(tabButtons[1].textContent).toContain('Анкети');
+    expect(
+      tabButtons.map((button) => [
+        button.getAttribute('tab'),
+        button.getAttribute('href'),
+        button.textContent?.trim(),
+      ]),
+    ).toEqual([
+      ['customers', '/admin/customers', 'Анкети'],
+      ['certificates', '/admin/certificates', 'Сертифікати'],
+      ['service', '/admin/service', 'Сервіс'],
+    ]);
   });
 });

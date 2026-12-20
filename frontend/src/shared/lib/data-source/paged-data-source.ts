@@ -31,13 +31,14 @@ export interface PagedDataSourceOptions<TItem, TQuery, TError> {
 }
 
 export class PagedDataSource<TItem, TQuery, TError> {
-  private readonly state = signal<PagedDataSourceState<TItem, TQuery, TError>>({
+  private readonly initialState: PagedDataSourceState<TItem, TQuery, TError> = {
     status: 'idle',
     items: [],
     query: null,
     continuationToken: null,
     error: null,
-  });
+  };
+  private readonly state = signal(this.initialState);
   private readonly view = computed(() => this.state());
 
   private activeRequest: Subscription | null = null;
@@ -53,6 +54,11 @@ export class PagedDataSource<TItem, TQuery, TError> {
     this.activeRequest?.unsubscribe();
     this.activeRequest = null;
     this.requestSequence += 1;
+  }
+
+  reset(): void {
+    this.disconnect();
+    this.state.set(this.initialState);
   }
 
   load(query: TQuery): void {

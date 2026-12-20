@@ -5,8 +5,7 @@ import {
   IonButtons,
   IonCol,
   IonContent,
-  IonFab,
-  IonFabButton,
+  IonBackButton,
   IonGrid,
   IonHeader,
   IonIcon,
@@ -26,7 +25,7 @@ import {
   IonToolbar,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { addOutline, documentTextOutline, searchOutline } from 'ionicons/icons';
+import { documentTextOutline, searchOutline } from 'ionicons/icons';
 
 import { AdminCustomerProfilesApi } from '../../../entities/customer-profile/api/admin-customer-profiles.api';
 import { CUSTOMER_PROFILE_FORM_CONFIG } from '../../../entities/customer-profile/model/customer-profile-form.config';
@@ -64,8 +63,7 @@ interface AdminCustomerProfileListItem extends CustomerProfileListItem {
     IonButtons,
     IonCol,
     IonContent,
-    IonFab,
-    IonFabButton,
+    IonBackButton,
     IonGrid,
     IonHeader,
     IonIcon,
@@ -133,7 +131,7 @@ export class AdminCustomersPage {
   });
 
   constructor() {
-    addIcons({ addOutline, documentTextOutline, searchOutline });
+    addIcons({ documentTextOutline, searchOutline });
     this.loadAllProfiles();
     this.destroyRef.onDestroy(() => this.dataSource.disconnect());
 
@@ -195,10 +193,6 @@ export class AdminCustomersPage {
   protected refreshProfiles(event: Event): void {
     this.activeRefresher = event.target as HTMLIonRefresherElement;
     this.loadAllProfiles();
-  }
-
-  protected async openCreateProfileModal(): Promise<void> {
-    await this.openProfileModal({ mode: 'create', profile: null });
   }
 
   protected async openEditProfileModal(profile: CustomerProfile): Promise<void> {

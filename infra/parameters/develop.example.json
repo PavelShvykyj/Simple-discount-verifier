@@ -43,7 +43,8 @@
         "ScannerSurveyResults",
         "CustomerProfiles",
         "DiscountRuntime",
-        "AuditEvents"
+        "AuditEvents",
+        "CertificateHistory"
       ]
     },
     "logAnalyticsWorkspaceName": {
@@ -81,6 +82,9 @@
     },
     "auditEventsTableName": {
       "value": "AuditEvents"
+    },
+    "certificateHistoryTableName": {
+      "value": "CertificateHistory"
     },
     "smsFlySender": {
       "value": ""
