@@ -31,6 +31,60 @@ public sealed class AzureTableCertificateHistoryRepository(TableClientProvider t
     public Task<CertificateHistoryRecord?> GetCurrentAsync(string code, CancellationToken cancellationToken) =>
         GetFirstAsync(TableClient.CreateQueryFilter($"PartitionKey eq {code}"), cancellationToken);
 
+    public async Task<IReadOnlyList<CertificateHistoryRecord>> ListWithWaiterAsync(
+        string branchCode, CancellationToken cancellationToken)
+    {
+        var records = new List<CertificateHistoryRecord>();
+        string? previousCode = null;
+        var hasMore = false;
+        do
+        {
+            // Start with the next partition so a transition before a row-level cursor stays visible.
+            var filter = previousCode is null
+                ? string.Empty
+                : TableClient.CreateQueryFilter($"PartitionKey gt {previousCode}");
+            var pages = Table.QueryAsync<TableEntity>(filter,
+                select: ["PartitionKey", "RowKey", State, BranchCode, BranchName, WaiterCode,
+                    WaiterName, ReceiptNumber, NominalMinorUnits, EffectiveAtUtcTicks],
+                cancellationToken: cancellationToken).AsPages();
+            hasMore = false;
+            await foreach (var page in pages)
+            {
+                if (page.Values.Count == 0)
+                {
+                    if (page.ContinuationToken is not null)
+                    {
+                        throw new RequestFailedException(503, "Certificate history scan could not advance by partition.");
+                    }
+
+                    break;
+                }
+
+                // Azure orders each partition by RowKey, with the current state first.
+                foreach (var entity in page.Values)
+                {
+                    if (entity.PartitionKey == previousCode)
+                    {
+                        continue;
+                    }
+
+                    previousCode = entity.PartitionKey;
+                    if (entity.GetString(State) == nameof(CertificateStatus.WithWaiter)
+                        && entity.GetString(BranchCode) == branchCode)
+                    {
+                        records.Add(ToRecord(entity));
+                    }
+                }
+
+                hasMore = page.ContinuationToken is not null;
+                break;
+            }
+        }
+        while (hasMore);
+
+        return records;
+    }
+
     public Task<CertificateHistoryRecord?> GetAtAsync(
         string code,
         DateTimeOffset atUtc,
