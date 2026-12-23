@@ -6,6 +6,11 @@ namespace SimpleDiscountVerifier.Api.Contracts.Pos;
 
 public sealed record PosCertificateStateRequest(string? Code);
 
+public sealed record PosCertificatesWithWaiterRequest(string? BranchCode);
+
+public sealed record PosCertificatesWithWaiterResponse(
+    [property: JsonPropertyName("items")] IReadOnlyList<CertificateStateResponse> Items);
+
 public sealed record PosCertificateRedeemRequest(
     string? Code,
     string? ExpectedStateVersion,

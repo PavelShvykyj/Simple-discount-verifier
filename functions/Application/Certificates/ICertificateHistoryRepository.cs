@@ -6,6 +6,8 @@ namespace SimpleDiscountVerifier.Api.Application.Certificates;
 public interface ICertificateHistoryRepository
 {
     Task<CertificateHistoryRecord?> GetCurrentAsync(string code, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CertificateHistoryRecord>> ListWithWaiterAsync(
+        string branchCode, CancellationToken cancellationToken);
 
     Task<CertificateHistoryRecord?> GetAtAsync(
         string code,

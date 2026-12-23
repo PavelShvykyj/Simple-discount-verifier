@@ -29,6 +29,7 @@ public sealed class PosCertificatesFunction(
     private const int HistoryPageSize = 500;
     private const int MaxTableStringLength = 64 * 1024 / sizeof(char);
     private const int MaxBodyBytes = 30_000_000;
+    private static readonly TimeSpan WithWaiterReadTimeout = TimeSpan.FromSeconds(35);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly ApplicationError InvalidCursor = new(
         "invalid_cursor", "The cursor is invalid for this history request.", HttpStatusCode.BadRequest);
@@ -65,6 +66,43 @@ public sealed class PosCertificatesFunction(
         {
             return await WriteStorageUnavailableAsync(request, cancellationToken);
         }
+    }
+
+    [Function(nameof(ListPosCertificatesWithWaiter))]
+    public async Task<HttpResponseData> ListPosCertificatesWithWaiter(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "pos/certificates/with-waiter")]
+        HttpRequestData request,
+        CancellationToken cancellationToken)
+    {
+        var input = await ReadAuthenticatedBodyAsync<PosCertificatesWithWaiterRequest>(request, cancellationToken);
+        if (!input.IsSuccess)
+        {
+            return await WriteErrorAsync(request, input.Error!, cancellationToken);
+        }
+
+        var branchCode = input.Value!.BranchCode;
+        if (!IsValidField(branchCode))
+        {
+            return await WriteErrorAsync(request, InvalidRequest("A valid branchCode is required."), cancellationToken);
+        }
+
+        using var readDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        // Allow time for the response before the Static Web Apps request limit.
+        readDeadline.CancelAfter(WithWaiterReadTimeout);
+        IReadOnlyList<CertificateHistoryRecord> records;
+        try
+        {
+            records = await history.ListWithWaiterAsync(branchCode, readDeadline.Token);
+            readDeadline.Token.ThrowIfCancellationRequested();
+        }
+        catch (Exception exception) when (
+            !cancellationToken.IsCancellationRequested && CertificateStorageFailure.IsTemporary(exception))
+        {
+            return await WriteStorageUnavailableAsync(request, cancellationToken);
+        }
+
+        var response = new PosCertificatesWithWaiterResponse(records.Select(CertificateStateResponse.FromRecord).ToArray());
+        return await HttpResponseWriter.WriteJsonAsync(request, HttpStatusCode.OK, response, cancellationToken);
     }
 
     [Function(nameof(RedeemPosCertificate))]
